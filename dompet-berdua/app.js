@@ -1,6 +1,6 @@
 // Dompet Berdua. Semua data (nama orang, kategori, pos, catatan) ada di database artifact,
 // jadi file ini nggak memuat data pribadi apa pun.
-//   config/umum     {orang:[{id,nama,gajian}], mulai}
+//   config/umum     {orang:[{id,nama,gajian}], mulai, awal}   awal = tanggal app mulai dipakai beneran
 //   kategori/{id}   {nama, ikon, urut, arsip}
 //   pos/{id}        {nama, kategori, urut, arsip, numpuk, wajib, sering, anggaran:[{mulai,nominal}]}
 //   transaksi/{id}  {jenis:'keluar'|'masuk', siapa, tanggal, nominal, pos|sumber, deskripsi, toko, maju, bill, dibuat}
@@ -38,7 +38,8 @@ const pos = id => S.pos.find(p => p.id === id);
 const kat = id => S.kat.find(k => k.id === id);
 const katAktif = () => S.kat.filter(k => !k.arsip);
 const posDari = (k, semua) => S.pos.filter(p => p.kategori === k && (semua || !p.arsip));
-const kini = () => awalPeriode(hariIni(), S.cfg.mulai);
+const periodeAwal = () => tglValid(S.cfg.awal) ? awalPeriode(S.cfg.awal, S.cfg.mulai) : '';
+const kini = () => { const p = awalPeriode(hariIni(), S.cfg.mulai), a = periodeAwal(); return a > p ? a : p; };
 const stat = p => statusPos(p, S.p, S.pakai, S.cfg.mulai);
 const trxDi = p => S.trx.filter(t => periodeTrx(t, S.cfg.mulai) === p);
 const jumlah = (l, j) => l.reduce((a, t) => a + (t.jenis === j ? t.nominal : 0), 0);
@@ -107,6 +108,7 @@ const bukaForm = f => {
   const info = h('div', { role: 'status' });
   const cek = () => {
     yakin = false; info.replaceChildren();
+    if (F.jenis === 'keluar' && tglValid(F.tanggal) && F.tanggal < periodeAwal()) info.append(h('p.sub', {}, 'Tanggal ini masuk periode ' + namaPeriode(awalPeriode(F.tanggal, S.cfg.mulai), S.cfg.mulai) + ', jadi nggak ngurangin anggaran ' + namaPeriode(periodeAwal(), S.cfg.mulai) + '.'));
     const n = F.bagian.reduce((a, b) => a + (b.nominal || 0), 0);
     tombol.textContent = n ? 'Simpan ' + rp(n) : 'Simpan';
     if (F.jenis === 'keluar' && F.total && F.total !== n)
@@ -134,7 +136,7 @@ const bukaForm = f => {
       toast(F.baru ? (b.length > 1 ? b.length + ' catatan kesimpan' : 'Kesimpan') : 'Perubahan kesimpan'); F = null;
     } catch (e) { gagal(e); tombol.disabled = false; cek(); }
   };
-  const bolehMaju = () => { if (F.jenis !== 'masuk' || !tglValid(F.tanggal)) return false; const n = loncat(awalPeriode(F.tanggal, S.cfg.mulai), 1, S.cfg.mulai); return selisih(F.tanggal, n) <= 5; };
+  const bolehMaju = () => { if (F.jenis !== 'masuk' || !tglValid(F.tanggal)) return false; const n = loncat(awalPeriode(F.tanggal, S.cfg.mulai), 1, S.cfg.mulai); return selisih(F.tanggal, n) <= 10 || n === periodeAwal(); };
 
   const gambar = () => {
     const keluar = F.jenis === 'keluar';
@@ -327,7 +329,7 @@ const H = {
   beranda() {
     const m = S.cfg.mulai, p = kini(); S.p = p;
     const l = trxDi(p), masuk = jumlah(l, 'masuk'), keluar = jumlah(l, 'keluar'), sisa = masuk - keluar;
-    const baru = loncat(p, 1, m), lagi = selisih(hariIni(), baru);
+    const baru = loncat(p, 1, m), belum = hariIni() < p, lagi = selisih(belum ? p : hariIni(), baru);
     const semua = S.pos.filter(x => !x.arsip && !kat(x.kategori)?.arsip), st = semua.map(x => [x, stat(x)]);
     const lirik = st.filter(([, s]) => s.status === 'lewat' || s.status === 'tipis').sort((a, b) => b[1].persen - a[1].persen);
     const gaji = S.cfg.orang.map(o => {
@@ -340,11 +342,11 @@ const H = {
     return [
       kepala('Dompet Berdua', tulisTglPanjang(hariIni()), h('claude-share', {}), h('button.ib', { 'aria-label': 'Pengaturan', onclick: pengaturan }, ik('settings'))),
       h('section.hero', {},
-        h('p', {}, masuk ? 'Sisa uang periode ini' : 'Udah kepake periode ini'), h('div.big', {}, rp(masuk ? sisa : keluar)),
+        h('p', {}, (masuk ? 'Sisa uang ' : 'Udah kepake ') + (belum ? 'periode ' + namaPeriode(p, m) : 'periode ini')), h('div.big', {}, rp(masuk ? sisa : keluar)),
         masuk > 0 && batang(keluar / masuk * 100, sisa < 0 ? 'lewat' : 'aman'),
-        h('p', { style: 'margin-top:12px' }, !masuk ? 'Catat pemasukan dulu biar sisa uangnya kehitung.' : sisa > 0 ? 'Dibagi rata sampai periode baru: ' + rp(Math.floor(sisa / lagi / 1000) * 1000) + ' per hari.' : 'Pengeluaran udah ngabisin pemasukan periode ini.'),
+        h('p', { style: 'margin-top:12px' }, !masuk ? 'Catat pemasukan dulu biar sisa uangnya kehitung.' : sisa > 0 ? (belum ? 'Dibagi rata selama periode ini: ' : 'Dibagi rata sampai periode baru: ') + rp(Math.floor(sisa / lagi / 1000) * 1000) + ' per hari.' : 'Pengeluaran udah ngabisin pemasukan periode ini.'),
         h('div.two', {}, h('div', {}, h('p', {}, 'Masuk'), h('b', {}, rp(masuk))), h('div', {}, h('p', {}, 'Keluar'), h('b', {}, rp(keluar)))),
-        h('p', { style: 'margin-top:14px' }, 'Periode baru mulai ' + tulisTgl(baru) + ', ' + lagi + ' hari lagi.')),
+        h('p', { style: 'margin-top:14px' }, belum ? 'Periode ini mulai ' + tulisTgl(p) + ', ' + selisih(hariIni(), p) + ' hari lagi.' : 'Periode baru mulai ' + tulisTgl(baru) + ', ' + lagi + ' hari lagi.')),
       h('div.head', {}, h('h2', {}, 'Gajian')), h('div.card.rows', {}, gaji),
       h('div.head', {}, h('h2', {}, 'Perlu dilirik'), h('button.link', { onclick: () => pindah('anggaran') }, 'Semua anggaran')),
       lirik.length ? h('div.card.rows', {}, lirik.slice(0, 5).map(([x]) => barisPos(x)))
