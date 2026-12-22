@@ -94,10 +94,18 @@ const gantiTarget = (o, l) => {
     b.disabled = true;
     try { await db.doc('rutin/' + o).set(data); S.rutin.set(o, data); d.close(); segar(); } catch (e) { gagal(e); b.disabled = false; }
   } });
+  // Warna layar sama kata besarnya ikut berubah bareng mukanya.
+  const kata = h('div.kata', { 'aria-hidden': 'true' }); let tahap = -1;
+  const warnai = k => {
+    d.style.setProperty('--bg', k < .5 ? `color-mix(in oklab, var(--hijau), var(--kuning) ${k * 200}%)` : `color-mix(in oklab, var(--kuning), var(--jeruk) ${(k - .5) * 200}%)`);
+    const t = k < .36 ? 0 : k < .64 ? 1 : k < .9 ? 2 : 3; if (t === tahap) return;
+    const arah = t > tahap ? 1 : -1, awal = tahap < 0; tahap = t; kata.textContent = ['SANTAI', 'PAS', 'BERAT', 'GANAS'][t];
+    if (!awal && halus()) kata.animate([{ opacity: 0, transform: `translateX(${arah * 90}px)` }, { opacity: 1, transform: 'none' }], { duration: 420, easing: LEMBUT });
+  };
   // Mukanya berubah halus dari santai ke ngos-ngosan sesuai beratnya target.
-  const ubah = x => { v = x; b.textContent = 'Pakai ' + v + ' ' + satuan; const k = Math.max(0, Math.min(1, v / (awal * 2))); m.ke({ s: 1 - k * 1.7, b: Math.abs(k - .5) * 1.1, m: 1 - k * .5, ay: 48 - k * 20, by: 48 - k * 20, r: k * 5, ly: -1 - k * 3 }); };
+  const ubah = x => { v = x; b.textContent = 'Pakai ' + v + ' ' + satuan; const k = Math.max(0, Math.min(1, v / (awal * 2))); warnai(k); m.ke({ s: 1 - k * 1.7, b: Math.abs(k - .5) * 1.1, m: 1 - k * .5, ay: 48 - k * 20, by: 48 - k * 20, r: k * 5, ly: -1 - k * 3 }); };
   const r = roda(isian, awal, x => String(x), ubah, 'Target ' + l.nama);
-  isi.append(h('div.pilihroda', {}, h('div', {}, m.el, h('p.hand', {}, 'Geser angkanya')), r, h('b.satuan', {}, satuan))); kaki.append(b); ubah(awal); r.pasang();
+  isi.append(h('div.pilihroda', {}, h('div', {}, m.el, kata), r, h('b.satuan', {}, satuan))); kaki.append(b); ubah(awal); r.pasang();
 };
 
 // ---------- atur latihan ----------

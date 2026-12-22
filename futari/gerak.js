@@ -35,8 +35,8 @@ const luncurkan = dulu => {
     else if (Math.abs(a.top - b.top) > 1 || Math.abs(a.left - b.left) > 1) e.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: 420, easing: LACI });
   }
 };
-// Isi halaman baru naik satu-satu. Kartu yang lagi berubah bentuk dari halaman sebelumnya dilewatin.
-const munculkan = () => { if (halus()) [...$('#app').children].slice(0, 12).forEach((e, i) => { if (!e.matches('.menyatu,header,.depan')) e.animate([{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 40 + i * 28, easing: LEMBUT, fill: 'backwards' }); }); };
+// Isi halaman baru naik satu-satu. Pembungkus maskot jangan dipudarin, nanti maskotnya ikut hilang. Kartu yang lagi berubah bentuk dari halaman sebelumnya dilewatin.
+const munculkan = (arah = 1) => { if (halus()) [...$('#app').children].slice(0, 12).forEach((e, i, l) => { if (e.matches('header,.depan')) { for (const x of e.querySelectorAll(':scope > :not(.mini,.taman),.taman > svg')) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 150, fill: 'backwards' }); } else if (!e.matches('.menyatu')) e.animate([{ opacity: 0, transform: `translateY(${arah * 38}vh)` }, { opacity: 1, offset: .55 }, { opacity: 1, transform: 'none' }], { duration: 560, delay: 90 + (arah > 0 ? i : Math.max(0, 6 - i)) * 26, easing: LEMBUT, fill: 'backwards' }); }); };
 const geserMasuk = (sel, arah) => { if (halus() && arah) for (const e of document.querySelectorAll(sel)) e.animate([{ opacity: 0, transform: `translateX(${arah * 46}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, easing: LEMBUT }); };
 const lewatTransisi = fn => {
   if (!halus() || !document.startViewTransition || document.hidden || document.querySelector('dialog[open]')) return fn();
@@ -84,7 +84,7 @@ const roda = (pilihan, nilai, tulisan, ubah, label) => {
   const ke = (i, langsung) => w.scrollTo({ top: Math.max(0, Math.min(pilihan.length - 1, i)) * TINGGI, behavior: langsung || !halus() ? 'instant' : 'smooth' });
   const lukis = () => {
     antre = 0; const p = w.scrollTop / TINGGI, i = Math.max(0, Math.min(pilihan.length - 1, Math.round(p)));
-    for (let k = Math.max(0, i - 7); k < Math.min(isi.length, i + 8); k++) { const d = k - p, a = d * 17, j = Math.abs(d); isi[k].style.transform = `translate(${-(1 - Math.cos(a * Math.PI / 180)) * 130}px,${-d * j * 1.6}px) rotate(${a}deg) scale(${Math.max(.8, 1.45 - j * .45)})`; isi[k].style.opacity = j < .5 ? 1 - j * .9 : Math.max(0, .72 - j * .22); isi[k].style.fontWeight = j < .5 ? 800 : 600; }
+    for (let k = Math.max(0, i - 7); k < Math.min(isi.length, i + 8); k++) { const d = k - p, a = Math.max(-90, Math.min(90, d * 20)), s = a * Math.PI / 180, j = Math.abs(d); isi[k].style.transform = `translate(${-(1 - Math.cos(s)) * 150}px,${150 * Math.sin(s) - d * TINGGI}px) rotate(${a}deg) scale(${1 + Math.max(0, 1 - j) * .5})`; isi[k].style.opacity = Math.max(0, Math.min(1, j < 1 ? 1 - j * .55 : .45 - Math.max(0, j - 2.4) * .3)); isi[k].style.fontWeight = j < .5 ? 800 : 600; }
     w.setAttribute('aria-valuenow', pilihan[i]); w.setAttribute('aria-valuetext', tulisan(pilihan[i]));
     if (i !== kini) { kini = i; try { navigator.vibrate?.(6); } catch {} ubah(pilihan[i]); }
   };

@@ -47,10 +47,12 @@ const gambarMenu = () => {
   for (const b of nav.querySelectorAll('[data-tab]')) if (b.dataset.tab === buka) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
 };
 const pindah = t => {
-  const a = UANG.findIndex(u => u[0] === S.tab), b = UANG.findIndex(u => u[0] === t); S.tab = t;
+  const a = UANG.findIndex(u => u[0] === S.tab), b = UANG.findIndex(u => u[0] === t), dari = S.tab; S.tab = t;
   // Antar bagian Uang cukup geser. Antar halaman: kartu dan maskotnya berubah bentuk jadi yang baru.
   if (a >= 0 && b >= 0) { segar(); scrollTo(0, 0); geserMasuk('#app > :not(header,#subuang)', Math.sign(b - a)); return; }
-  lewatTransisi(() => { segar(true); scrollTo(0, 0); munculkan(); });
+  const no = x => MENU.findIndex(m => m[0] === (UANG.some(u => u[0] === x) ? 'ringkasan' : x)), arah = no(t) < no(dari) ? -1 : 1;
+  document.documentElement.style.setProperty('--arah', arah);
+  lewatTransisi(() => { segar(true); scrollTo(0, 0); munculkan(arah); });
 };
 // Data baru masuk (dari HP ini atau HP satunya). Di Riwayat cuma daftarnya yang diganti, biar kotak cari nggak kehilangan fokus.
 let antre;
