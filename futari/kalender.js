@@ -40,7 +40,7 @@ const editJadwal = (id, tanggal) => {
   kaki.append(b); gambar();
 };
 
-const barisJadwal = (j, t) => h('button.row', { onclick: () => editJadwal(j.id) }, h('span.strip', { style: 'background:' + warnaSiapa(j.siapa) }),
+const barisJadwal = (j, t) => h('button.row', { 'data-k': 'j-' + j.id + (t ? 'x' : ''), onclick: () => editJadwal(j.id) }, h('span.strip', { style: 'background:' + warnaSiapa(j.siapa) }),
   h('span.g', {}, h('span.t', { style: 'display:block' }, j.judul), h('span.sub', {}, labelSiapa(j.siapa), ' · ' + (t ? (t === hariIni() ? 'Hari ini' : t === geser(hariIni(), 1) ? 'Besok' : tulisTglPanjang(t).replace(/ \d+$/, '')) + ', ' : '') + waktuTeks(j) + (j.tempat ? ' · ' + j.tempat : ''))), j.ulang ? ik('repeat') : null);
 const barisGajian = (o, t) => h('div.row', {}, h('span.strip', { style: 'background:var(--ink)' }), h('span.g', {}, h('span.t', { style: 'display:block' }, 'Gajian ' + o.nama), h('span.sub', {}, (t ? tulisTglPanjang(t).replace(/ \d+$/, '') + ', ' : '') + 'jadwal dari Pengaturan')), ik('coins'));
 const terdekat = (dari, n, hari) => { const r = []; for (let i = 0, t = dari; i < hari && r.length < n; i++, t = geser(t, 1)) for (const j of jadwalDi(S.jadwal, t)) if (r.length < n && !r.some(x => x[0].id === j.id)) r.push([j, t]); return r; };
@@ -48,18 +48,18 @@ const terdekat = (dari, n, hari) => { const r = []; for (let i = 0, t = dari; i 
 H.kalender = () => {
   const kini = hariIni(); S.kt ||= kini; S.kb ||= S.kt.slice(0, 7);
   const [y, m] = S.kb.split('-').map(Number), petak = petakBulan(y, m - 1), t = S.kt, isi = jadwalDi(S.jadwal, t), gaji = gajianDi(t), dekat = terdekat(geser(kini, 1), 5, 90).filter(([j]) => !isi.includes(j));
-  const ke = n => () => { const d = new Date(y, m - 1 + n, 1, 12); S.kb = iso(d).slice(0, 7); S.kt = S.kb === kini.slice(0, 7) ? kini : iso(d); segar(); };
+  const maju = S.kb < kini.slice(0, 7) ? 1 : -1, ke = n => () => { const d = new Date(y, m - 1 + n, 1, 12); S.kb = iso(d).slice(0, 7); S.kt = S.kb === kini.slice(0, 7) ? kini : iso(d); segar(); geserMasuk('#petak,.kal .per > div', n); };
   return [
-    kepala('Kalender', null, S.kb !== kini.slice(0, 7) && h('button.link', { onclick: () => { S.kt = kini; S.kb = null; segar(); } }, 'Hari ini')),
+    kepala('Kalender', null, S.kb !== kini.slice(0, 7) && h('button.link', { onclick: () => { S.kt = kini; S.kb = null; segar(); geserMasuk('#petak,.kal .per > div', maju); } }, 'Hari ini'), mini(isi.length ? 'sapa' : 'biasa')),
     h('section.card.kal', {},
       h('div.per', {}, h('button.ib', { id: 'kprev', 'aria-label': 'Bulan sebelumnya', onclick: ke(-1) }, ik('chevron-left')), h('div', {}, h('b', {}, BULAN_PANJANG[m - 1] + ' ' + y)), h('button.ib', { id: 'knext', 'aria-label': 'Bulan berikutnya', onclick: ke(1) }, ik('chevron-right'))),
       h('div.tujuhk', { 'aria-hidden': 'true' }, NAMA_HARI.map(n => h('span', {}, n))),
-      h('div.tujuhk', {}, petak.map(x => { const l = jadwalDi(S.jadwal, x), g = gajianDi(x);
+      usap(h('div.tujuhk', { id: 'petak' }, petak.map(x => { const l = jadwalDi(S.jadwal, x), g = gajianDi(x);
         return h('button.tg' + (x.slice(0, 7) !== S.kb ? '.luar' : '') + (x === kini ? '.kini' : ''), { id: 'tg' + x, 'aria-pressed': String(x === t), 'aria-label': tulisTglPanjang(x) + (l.length || g.length ? ', ' + (l.length + g.length) + ' acara' : ''), onclick: () => { S.kt = x; S.kb = x.slice(0, 7); segar(); } },
-          h('span', {}, tgl(x).getDate()), h('span.dots', {}, [...new Set(l.map(j => warnaSiapa(j.siapa))), ...(g.length ? ['var(--ink)'] : [])].map(c => h('i', { style: 'background:' + c })))); })),
+          h('span', {}, tgl(x).getDate()), h('span.dots', {}, [...new Set(l.map(j => warnaSiapa(j.siapa))), ...(g.length ? ['var(--ink)'] : [])].map(c => h('i', { style: 'background:' + c })))); })), n => ke(n)()),
       h('div.legenda', {}, S.cfg.orang.map(o => siapa(o.id)), labelSiapa('berdua'), h('span.who', { style: '--c:var(--ink)' }, 'Gajian'))),
     h('div.head', {}, h('h2', {}, t === kini ? 'Hari ini' : tulisTglPanjang(t).replace(/ \d+$/, '')), h('button.link', { onclick: () => editJadwal(null, t) }, ik('plus'), 'Tambah')),
-    isi.length || gaji.length ? h('div.card.rows', {}, isi.map(j => barisJadwal(j)), gaji.map(o => barisGajian(o))) : h('div.card.kosong2', {}, h('div', { innerHTML: GAMBAR.mochi }), h('p', {}, 'Kosong. Enaknya ngapain ya?')),
+    isi.length || gaji.length ? h('div.card.rows', {}, isi.map(j => barisJadwal(j)), gaji.map(o => barisGajian(o))) : h('div.card.sub', {}, 'Kosong. Enaknya ngapain ya?'),
     dekat.length ? [h('div.head', {}, h('h2', {}, 'Berikutnya')), h('div.card.rows', {}, dekat.map(([j, x]) => barisJadwal(j, x)))] : null
   ];
 };

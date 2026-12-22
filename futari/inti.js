@@ -52,7 +52,7 @@ const judulTrx = t => t.deskripsi || t.toko || (t.jenis === 'masuk' ? t.sumber :
 let tt;
 const toast = (teks, aksi, fn) => {
   $('.toast')?.remove(); clearTimeout(tt);
-  const buka = [...document.querySelectorAll('dialog[open]')].pop();
+  const buka = [...document.querySelectorAll('dialog[open]:not([data-tutup])')].pop();
   const e = h('div.toast', { role: 'status' }, h('span', {}, teks), aksi && h('button', { onclick: () => { e.remove(); fn(); } }, aksi));
   (buka || document.body).append(e); tt = setTimeout(() => e.remove(), aksi ? 7000 : 3500);
 };
@@ -64,7 +64,7 @@ const dialog = (judul, kelas) => {
     h('div.dh', {}, h('h2', {}, judul), h('button.ib', { 'aria-label': 'Tutup', onclick: () => d.close() }, ik('x'))), isi, kaki);
   d.addEventListener('close', () => d.remove());
   d.addEventListener('click', e => { if (e.target === d) d.close(); });
-  document.body.append(d); d.showModal();
+  document.body.append(d); d.showModal(); bukaLaci(d, kelas === 'full');
   return { d, isi, kaki };
 };
 const kolom = (label, el) => h('label.f', {}, h('span', {}, label), el);
@@ -74,9 +74,11 @@ const uang = (nilai, ubah, prop = {}, xl) => {
   return h('div.money' + (xl ? '.xl' : ''), {}, i);
 };
 const segmen = (pilihan, nilai, ubah, label) => {
-  const g = h('div.seg', { role: 'group', 'aria-label': label }, pilihan.map(([v, t]) =>
-    h('button', { 'aria-pressed': String(v === nilai), onclick: e => { for (const b of g.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); ubah(v); } }, t)));
+  const g = h('div.seg', { role: 'group', 'aria-label': label, style: '--n:' + pilihan.length + ';--i:' + Math.max(0, pilihan.findIndex(p => p[0] === nilai)) }, h('i.jempol'), pilihan.map(([v, t], i) =>
+    h('button', { 'aria-pressed': String(v === nilai), onclick: e => { for (const b of g.querySelectorAll('button')) b.setAttribute('aria-pressed', String(b === e.currentTarget)); g.style.setProperty('--i', i); ubah(v); } }, t)));
   return g;
 };
 const saklar = (judul, ket, nilai, ubah) => h('label.sw', {}, h('span', {}, judul, h('small', {}, ket)), h('input', { type: 'checkbox', checked: !!nilai, onchange: e => ubah(e.target.checked) }));
 
+const nomor = (kunci, n) => h('span', { 'data-g': 'n-' + kunci, 'data-j': 'n', 'data-v': Math.round(n) }, rp(n));
+const mini = pose => h('div.mini', {}, maskot('utama', pose).el);

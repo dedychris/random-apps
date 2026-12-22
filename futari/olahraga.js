@@ -29,38 +29,75 @@ const ubahLog = (o, t, fn) => {
 };
 const centang = (o, t, l, nyala) => ubahLog(o, t, x => { if (nyala ?? !x.selesai[l.id]) x.selesai[l.id] = { nama: l.nama, jenis: l.jenis, target: l.target }; else delete x.selesai[l.id]; });
 
-const cincin = (persen, isi, kls = '') => {
-  const s = h('div.ring' + kls, {}, h('div', {}, isi)), k = 2 * Math.PI * 44;
-  s.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="isi" cx="50" cy="50" r="44" stroke-dasharray="' + k + '" stroke-dashoffset="' + k * (1 - Math.max(0, Math.min(100, persen)) / 100) + '"' + (persen > 0 ? '' : ' style="stroke:none"') + '/></svg>');
+const cincin = (persen, isi, kunci) => {
+  const v = Math.max(0, Math.min(100, persen)), s = h('div.ring', {}, h('div', {}, isi));
+  s.insertAdjacentHTML('afterbegin', '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle class="isi" cx="50" cy="50" r="44" data-g="r-' + kunci + '" data-j="r" data-v="' + v + '" stroke-dasharray="' + LINGKAR + '" stroke-dashoffset="' + LINGKAR * (1 - v / 100) + '"' + (v > 0 ? '' : ' style="stroke:none"') + '/></svg>');
   return s;
+};
+// Centang kegambar, tulisannya kecoret, maskotnya lompat. Kalau semua kelar, ada kertas warna-warni.
+const tandai = (o, t, l, nyala) => {
+  const dulu = hariO(o, t).kelar, p = centang(o, t, l, nyala), ok = !!logDi(o, t)?.selesai?.[l.id], b = document.getElementById('cek-' + l.id), m = maskot('utama', S.tab === 'workout' && maskot.apa ? maskot.apa() : 'biasa');
+  if (b && halus()) {
+    b.querySelector('.kotak').animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.18)', offset: .5 }, { transform: 'none' }], { duration: 420, easing: LEMBUT });
+    if (ok) { b.querySelector('.kotak path')?.animate([{ strokeDasharray: 30, strokeDashoffset: 30 }, { strokeDasharray: 30, strokeDashoffset: 0 }], { duration: 380, delay: 60, easing: LEMBUT, fill: 'backwards' }); b.querySelector('.coret').animate([{ backgroundSize: '0% 2px' }, { backgroundSize: '100% 2px' }], { duration: 380, easing: LEMBUT }); }
+  }
+  if (ok) { if (halus()) m.lompat(); if (!dulu && hariO(o, t).kelar) rayakan(m.el); }
+  return p;
 };
 
 // ---------- timer ----------
 const bukaTimer = (o, t, l) => {
   const { d, isi, kaki } = dialog(l.nama, 'full'), total = l.target * 1000, g = l.gerakan || [], per = total / (g.length || 1);
-  let lewat = 0, awal = 0, jalan = false, kelar = false, jam, audio, kunci, langkah = 0;
+  let lewat = 0, awal = 0, jalan = false, kelar = false, jam = 0, audio, kunci, langkah = 0, judul = '', mulaiNanti;
   const kini = () => Math.min(total, lewat + (jalan ? Date.now() - awal : 0));
   const bunyi = n => { try { navigator.vibrate?.(n > 1 ? [200, 100, 200] : 150); } catch {} if (!audio) return; for (let i = 0; i < n; i++) { const s = audio.createOscillator(), v = audio.createGain(), w = audio.currentTime + i * .28; s.frequency.value = n > 1 ? 880 : 620; v.gain.setValueAtTime(.25, w); v.gain.exponentialRampToValueAtTime(.001, w + .22); s.connect(v).connect(audio.destination); s.start(w); s.stop(w + .24); } };
-  const layar = h('div.timer'), utama = h('button.btn.p', { id: 'tmulai', onclick: () => kelar ? d.close() : jalan ? jeda() : jalanin() });
+  const m = maskot('timer', 'biasa'), ring = cincin(100, m.el, 'timer'), garis = ring.querySelector('.isi'), waktu = h('div.waktu', { role: 'timer' }), gerak = h('h2', { 'aria-live': 'polite' }), ket = h('p.sub'), nanti = h('p.sub');
+  ring.classList.add('xl'); garis.removeAttribute('data-g');
+  const utama = h('button.btn.p', { id: 'tmulai', onclick: () => kelar ? d.close() : jalan ? jeda() : jalanin() });
   const lompat = h('button.btn', { onclick: () => { lewat = Math.min(total, (Math.floor(kini() / per) + 1) * per); awal = Date.now(); tik(); } }, 'Lewatin');
-  const ulang = h('button.btn', { 'aria-label': 'Ulang dari awal', onclick: () => { lewat = 0; awal = Date.now(); langkah = 0; kelar = false; tik(); } }, ik('rotate-ccw'));
+  const ulang = h('button.btn', { 'aria-label': 'Ulang dari awal', onclick: () => { lewat = 0; awal = Date.now(); langkah = 0; kelar = false; pasang(); gambar(); } }, ik('rotate-ccw'));
+  const tulis = (e, x) => { if (e.textContent !== x) e.textContent = x; };
+  // Pose ngikutin keadaan: siap, lagi nahan, makin berat menjelang akhir, kelar.
+  const gaya = () => m.pose(kelar ? 'girang' : !jalan ? 'biasa' : g.length ? (langkah % 2 ? 'sapa' : 'biasa') : kini() > total * .55 ? 'berat' : 'fokus');
+  const pasang = () => { cancelAnimationFrame(jam); clearInterval(mulaiNanti); if (jalan) { jam = requestAnimationFrame(ulangi); mulaiNanti = setInterval(tik, 500); } };
   const gambar = () => {
     const x = kini(), i = Math.min(g.length - 1, Math.floor(x / per)), sisa = Math.ceil((total - x) / 1000);
-    layar.replaceChildren(...[
-      cincin(x / total * 100, h('b', {}, kelar ? 'Kelar!' : menitDetik(sisa)), '.xl'),
-      kelar ? h('p.hand', {}, 'Mantap, udah dicentang.') : g.length > 1 ? h('div', {}, h('h2', { 'aria-live': 'polite' }, g[i]), h('p.sub', {}, 'Gerakan ' + (i + 1) + ' dari ' + g.length + ', ' + menitDetik(Math.ceil(((i + 1) * per - x) / 1000)) + ' lagi'), h('p.sub', {}, g[i + 1] ? 'Berikutnya: ' + g[i + 1] : 'Ini yang terakhir')) : h('p.sub', {}, 'Biarin layarnya nyala biar bunyinya kedengeran.')].filter(Boolean));
-    utama.textContent = kelar ? 'Tutup' : jalan ? 'Jeda' : x ? 'Lanjut' : 'Mulai';
-    lompat.hidden = kelar || g.length < 2;
+    garis.style.strokeDashoffset = LINGKAR * x / total; garis.style.stroke = x >= total ? 'none' : '';
+    m.jarum(x / total * 360, x / total * 360 * Math.max(1, Math.round(total / 60000)));
+    tulis(waktu, kelar ? 'Kelar!' : menitDetik(sisa));
+    const nama = kelar ? 'Mantap, udah dicentang.' : g.length > 1 ? g[i] : '';
+    if (nama !== judul) { judul = nama; gerak.textContent = nama; if (halus()) for (const e of [gerak, ket, nanti]) e.animate([{ opacity: 0, transform: 'translateX(46px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: LEMBUT }); }
+    tulis(ket, kelar ? '' : g.length > 1 ? 'Gerakan ' + (i + 1) + ' dari ' + g.length + ', ' + menitDetik(Math.ceil(((i + 1) * per - x) / 1000)) + ' lagi' : 'Biarin layarnya nyala biar bunyinya kedengeran.');
+    tulis(nanti, kelar || g.length < 2 ? '' : g[i + 1] ? 'Berikutnya: ' + g[i + 1] : 'Ini yang terakhir');
+    tulis(utama, kelar ? 'Tutup' : jalan ? 'Jeda' : x ? 'Lanjut' : 'Mulai');
+    lompat.hidden = kelar || g.length < 2; if (!kelar && m.nama() !== undefined) gaya();
   };
   const tik = () => {
     const x = kini(), i = Math.floor(x / per);
-    if (x >= total && !kelar) { kelar = true; lewat = total; jalan = false; clearInterval(jam); bunyi(3); centang(o, t, l, true); } else if (i !== langkah && jalan && !kelar) { langkah = i; bunyi(1); }
+    if (x >= total && !kelar) { kelar = true; lewat = total; jalan = false; pasang(); bunyi(3); gaya(); m.lompat(); tandai(o, t, l, true); rayakan(ring); } else if (i !== langkah && !kelar) { langkah = i; if (jalan) bunyi(1); }
     gambar();
   };
-  const jalanin = () => { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} navigator.wakeLock?.request('screen').then(k => { kunci = k; }).catch(() => {}); awal = Date.now(); jalan = true; clearInterval(jam); jam = setInterval(tik, 250); gambar(); };
-  const jeda = () => { lewat = kini(); jalan = false; clearInterval(jam); gambar(); };
-  d.addEventListener('close', () => { clearInterval(jam); kunci?.release().catch(() => {}); setTimeout(() => audio?.close().catch(() => {}), 1200); });
-  isi.append(layar); kaki.append(h('div.tbtn', {}, ulang, utama, lompat)); gambar();
+  const ulangi = () => { if (!jalan) return; tik(); if (jalan) jam = requestAnimationFrame(ulangi); };
+  const jalanin = () => { try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} navigator.wakeLock?.request('screen').then(k => { kunci = k; }).catch(() => {}); awal = Date.now(); jalan = true; pasang(); gambar(); };
+  const jeda = () => { lewat = kini(); jalan = false; pasang(); gambar(); };
+  d.addEventListener('close', () => { jalan = false; pasang(); kunci?.release().catch(() => {}); setTimeout(() => audio?.close().catch(() => {}), 1200); });
+  isi.append(h('div.timer', {}, ring, waktu, h('div', {}, gerak, ket, nanti))); kaki.append(h('div.tbtn', {}, ulang, utama, lompat)); gambar();
+};
+
+// ---------- ganti target pakai roda ----------
+const gantiTarget = (o, l) => {
+  const { d, isi, kaki } = dialog(l.nama), menit = l.jenis === 'waktu' && l.target >= 60 && l.target % 60 === 0, awal = menit ? l.target / 60 : l.target, satuan = l.jenis === 'kali' ? 'kali' : menit ? 'menit' : 'detik';
+  const isian = Array.from({ length: satuan === 'kali' ? 200 : satuan === 'menit' ? 90 : 120 }, (_, i) => satuan === 'detik' ? (i + 1) * 5 : i + 1);
+  if (!isian.includes(awal)) { isian.push(awal); isian.sort((a, b) => a - b); }
+  let v = awal; const m = maskot('target', 'biasa'), b = h('button.btn.p.w', { onclick: async () => {
+    const r = S.rutin.get(o), data = { ...r, latihan: r.latihan.map(x => x.id === l.id ? { ...x, target: menit ? v * 60 : v } : x) };
+    b.disabled = true;
+    try { await db.doc('rutin/' + o).set(data); S.rutin.set(o, data); d.close(); segar(); } catch (e) { gagal(e); b.disabled = false; }
+  } });
+  // Mukanya berubah halus dari santai ke ngos-ngosan sesuai beratnya target.
+  const ubah = x => { v = x; b.textContent = 'Pakai ' + v + ' ' + satuan; const k = Math.max(0, Math.min(1, v / (awal * 2))); m.ke({ s: 1 - k * 1.7, b: Math.abs(k - .5) * 1.1, m: 1 - k * .5, ay: 48 - k * 20, by: 48 - k * 20, r: k * 5, ly: -1 - k * 3 }); };
+  const r = roda(isian, awal, x => String(x), ubah, 'Target ' + l.nama);
+  isi.append(h('div.pilihroda', {}, h('div', {}, m.el, h('p.hand', {}, 'Geser angkanya')), r, h('b.satuan', {}, satuan))); kaki.append(b); ubah(awal); r.pasang();
 };
 
 // ---------- atur latihan ----------
@@ -101,34 +138,36 @@ const aturLatihan = (o, contoh) => {
 // ---------- halaman ----------
 H.workout = () => {
   const o = orangWorkout(), rutin = S.rutin.get(o), nama = orang(o)?.nama || '', kini = hariIni();
-  const pilih = S.cfg.orang.length > 1 && segmen(S.cfg.orang.map(p => [p.id, siapa(p.id)]), o, v => { S.wo = v; S.wt = null; segar(); }, 'Workout siapa');
+  const pilih = S.cfg.orang.length > 1 && segmen(S.cfg.orang.map(p => [p.id, siapa(p.id)]), o, v => { const arah = S.cfg.orang.findIndex(p => p.id === v) - S.cfg.orang.findIndex(p => p.id === o); S.wo = v; S.wt = null; segar(); geserMasuk('#app > :not(header,.seg)', arah); }, 'Workout siapa');
   if (!punyaRutin(o)) {
     const lain = S.cfg.orang.find(p => p.id !== o && punyaRutin(p.id));
-    return [kepala('Workout'), pilih, h('div.kosong', {}, h('div', { innerHTML: GAMBAR.mochi }), h('h2', {}, nama + ' belum punya latihan'), h('p.sub', {}, 'Nggak wajib kok. Kalau mau ikutan, tinggal pilih.'),
+    return [kepala('Workout'), pilih, h('div.kosong', {}, h('div.tempat', {}, maskot('utama', 'bingung').el), h('h2', {}, nama + ' belum punya latihan'), h('p.sub', {}, 'Nggak wajib kok. Kalau mau ikutan, tinggal pilih.'),
       h('div.stack', { style: 'margin-top:16px' }, h('button.btn.p.w', { onclick: () => aturLatihan(o, lain ? S.rutin.get(lain.id).latihan : LATIHAN_AWAL.map(([nama, jenis, target, gerakan]) => ({ nama, jenis, target, gerakan }))) }, lain ? 'Samain kayak ' + lain.nama : 'Pakai contoh latihan'), h('button.btn.o.w', { onclick: () => aturLatihan(o) }, 'Bikin sendiri')))];
   }
   S.wt ||= kini; if (S.wt > kini) S.wt = kini;
   const t = S.wt, s = hariO(o, t), log = logDi(o, t), ini = t === kini, senin = geser(t, -((tgl(t).getDay() + 6) % 7));
   const minggu = Array.from({ length: 7 }, (_, i) => geser(senin, i)).map(x => [x, hariO(o, x)]);
   const bulan = [...S.log.values()].filter(l => l.siapa === o && l.tanggal.slice(0, 7) === kini.slice(0, 7) && hariO(o, l.tanggal).kelar).length;
+  maskot.apa = () => { const x = hariO(orangWorkout(), S.wt || hariIni()); return x.kelar ? 'angkat' : x.libur ? 'tidur' : x.selesai ? 'sapa' : 'biasa'; };
   return [
     kepala('Workout', null, h('button.ib', { 'aria-label': 'Atur latihan', onclick: () => aturLatihan(o) }, ik('settings'))), pilih,
-    h('section.card.prog', {},
+    h('section.card.prog.menyatu.vworkout', {},
       h('div', {}, h('h2', {}, ini ? 'Hari ini' : tulisTglPanjang(t).replace(/ \d+$/, '')), h('p.hand', {}, s.kelar ? 'Kelar semua, keren!' : s.libur ? 'Libur dulu, santai.' : s.selesai ? 'Dikit lagi, gas!' : ini ? 'Yuk, mulai dari satu.' : 'Belum ada yang dicentang.')),
-      cincin(s.persen, [h('b', {}, s.libur && !s.selesai ? 'Libur' : Math.round(s.persen) + '%'), h('span', {}, s.selesai + ' dari ' + s.total)]),
-      h('div', { innerHTML: s.libur ? GAMBAR.libur : GAMBAR.angkat })),
+      cincin(s.persen, [h('b', {}, s.libur && !s.selesai ? 'Libur' : Math.round(s.persen) + '%'), h('span', {}, s.selesai + ' dari ' + s.total)], 'hari'),
+      h('div.tempat', {}, maskot('utama', maskot.apa()).el)),
     h('div.stat', {}, h('div.peach', {}, h('b', {}, streakO(o)), 'hari streak'), h('div.sage', {}, h('b', {}, minggu.filter(([, x]) => x.kelar).length + '/7'), 'minggu ini'), h('div.lilac', {}, h('b', {}, bulan), 'hari bulan ini')),
     h('div.head', {}, h('h2', {}, 'Checklist'), (ini || log?.libur) && !s.kelar && h('button.link', { onclick: () => ubahLog(o, t, x => { x.libur = !x.libur; }) }, ik('moon'), log?.libur ? 'Batal libur' : 'Libur hari ini')),
     h('div.stack', {}, rutin.latihan.map((l, i) => {
       const ok = !!log?.selesai?.[l.id];
-      return h('div.lat.' + ['sage', 'peach', 'lilac', 'blue', 'sand'][i % 5], {},
-        h('button.cek', { id: 'cek-' + l.id, role: 'checkbox', 'aria-checked': String(ok), 'aria-label': l.nama + ', ' + targetTeks(l), onclick: () => centang(o, t, l) },
-          h('span.kotak', {}, ok && ik('check')), h('span.g', {}, h('span.t', { style: 'display:block' }, l.nama), h('span.sub', {}, targetTeks(ok && !ini ? { ...l, ...log.selesai[l.id] } : l)))),
+      return h('div.lat.' + ['sage', 'peach', 'lilac', 'blue', 'sand'][i % 5], { 'data-k': 'l-' + l.id },
+        h('button.cek', { id: 'cek-' + l.id, role: 'checkbox', 'aria-checked': String(ok), 'aria-label': l.nama + ', ' + targetTeks(l), onclick: () => tandai(o, t, l) },
+          h('span.kotak', {}, ok && ik('check')), h('span.g', {}, h('span.t', { style: 'display:block' }, h('span.coret', {}, l.nama)), !ini && h('span.sub', {}, targetTeks(ok ? { ...l, ...log.selesai[l.id] } : l)))),
+        ini && h('button.angkat', { id: 'tg-' + l.id, 'aria-label': 'Ganti target ' + l.nama + ', sekarang ' + targetTeks(l), onclick: () => gantiTarget(o, l) }, l.jenis === 'kali' ? l.target + 'x' : durasi(l.target)),
         l.jenis === 'waktu' && !ok && h('button.ib', { 'aria-label': 'Mulai timer ' + l.nama, onclick: () => bukaTimer(o, t, l) }, ik('play')));
     })),
     h('div.head', {}, h('h2', {}, 'Mingguan'), h('div.row', { style: 'width:auto;min-height:0;gap:6px' }, h('button.ib', { 'aria-label': 'Minggu sebelumnya', onclick: () => { S.wt = geser(t, -7); segar(); } }, ik('chevron-left')), h('button.ib', { 'aria-label': 'Minggu berikutnya', disabled: geser(senin, 7) > kini, onclick: () => { S.wt = geser(t, 7) > kini ? kini : geser(t, 7); segar(); } }, ik('chevron-right')))),
     h('div.card', {}, h('div.cols.tujuh', {}, minggu.map(([x, y], i) => h('button', { id: 'hr' + i, 'aria-current': x === t ? 'true' : null, disabled: x > kini, 'aria-label': tulisTglPanjang(x) + ', ' + (y.libur ? 'libur' : y.selesai + ' dari ' + y.total), title: y.selesai + ' dari ' + y.total, onclick: () => { S.wt = x; segar(); } },
-      h('span', {}, x > kini ? '' : y.kelar ? ik('check') : y.libur ? ik('moon') : y.selesai ? y.selesai + '/' + y.total : ''), h('span.tabung', {}, h('i', { style: 'height:' + (x > kini ? 0 : y.persen) + '%' })), h('span', {}, NAMA_HARI[i])))),
+      h('span', {}, x > kini ? '' : y.kelar ? ik('check') : y.libur ? ik('moon') : y.selesai ? y.selesai + '/' + y.total : ''), h('span.tabung', {}, h('i', { style: 'height:' + (x > kini ? 0 : y.persen) + '%', 'data-g': 'h-' + o + x, 'data-j': 'h', 'data-v': x > kini ? 0 : y.persen })), h('span', {}, NAMA_HARI[i])))),
       h('p.sub', { style: 'margin-top:12px' }, tulisTgl(senin) + ' sampai ' + tulisTgl(geser(senin, 6)) + '. Lupa nyentang? Tekan harinya.'))
   ];
 };
