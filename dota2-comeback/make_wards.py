@@ -41,6 +41,20 @@ T = {  # id: (nama, kenapa, tips)
 'o34': ('Dalam jungle Radiant', 'Kelihatan dua camp, bounty rune, dan watcher.', 'Di late game separuh lebih ketahuan kalau dipasang Radiant.'),
 'o35': ('Secret Shop Dire', 'Kelihatan secret shop di belakang tower bawah Dire.', 'Kebalikan dari ward Secret Shop Radiant.'),
 'o38': ('Bounty rune Dire', 'Kelihatan bounty rune, watcher, dan dua camp di jungle Dire.', 'Dire di menit 0 hampir nggak pernah kehilangan ward ini.'),
+# titik khas lane di menit 0-8
+'l0': ('Depan pit Roshan bawah', 'Kelihatan pit Roshan bawah dan power rune bawah dari dasar river.', 'Posisinya rendah, jadi nggak bisa ngintip ke jungle. Pakainya buat lihat orang nyebrang.'),
+'l1': ('Lane bawah, dekat Lotus Pool', 'Kelihatan Lotus Pool dan orang yang muter ke lane bawah dari sisi luar.', 'Hampir cuma Radiant yang masang di sini, buat jaga carry mereka.'),
+'l2': ('Jungle Radiant, bounty dan camp medium', 'Kelihatan bounty rune Radiant, watcher, dan satu camp medium di samping lane bawah.', 'Radiant biasanya masang ini sebelum menit 1, barengan ngambil bounty.'),
+'l4': ('Antara Secret Shop Radiant dan Roshan atas', 'Kelihatan secret shop dan pit Roshan atas, jadi ketahuan siapa yang jalan dari river ke lane atas.', 'Ward Radiant di sini jarang banget ketahuan di awal.'),
+'l5': ('River bawah, belakang large camp', 'Lihat jalan dari river ke lane bawah.', 'Large camp di sebelahnya nggak kelihatan karena posisinya lebih tinggi.'),
+'l6': ('Dasar river, dekat lane bawah', 'Lihat orang yang nyebrang river ke lane bawah.', 'Dire hampir nggak pernah kehilangan ward ini di awal.'),
+'l7': ('Depan tower bawah Radiant', 'Kelihatan tower tier 1 bawah Radiant dan sebagian large camp di samping lane.', 'Hampir separuh ward Dire di sini ketahuan. Jangan masang waktu lawan lihat lu.'),
+'l8': ('Belakang tower bawah Radiant', 'Lihat orang yang mau muter ke belakang carry Radiant.', 'Dire lebih banyak pakai ini setelah menit 8.'),
+'l9': ('Jungle Dire, bounty dan dua camp', 'Kelihatan bounty rune Dire, watcher, dan dua camp medium di samping lane atas.', 'Ward awal paling pas buat tahu support Dire lagi stack atau nggak. Di fase lane, Dire selalu masang ini sebelum menit 1.'),
+'l10': ('Depan tower bawah Dire', 'Kelihatan tower tier 1 bawah Dire dan Lotus Pool.', 'Radiant sering masang ini sebelum creep pertama ketemu.'),
+'l11': ('Lane atas, samping Secret Shop Radiant', 'Lihat orang yang keluar dari jungle Radiant ke lane atas.', 'Large camp di sebelahnya ketutup high ground, jadi jangan berharap lihat stack dari sini.'),
+'l12': ('Tikungan lane bawah', 'Kelihatan tower tier 1 bawah Radiant dan Lotus Pool.', 'Dire biasanya masang sebelum creep ketemu, tapi 39% ketahuan.'),
+'l13': ('Outpost dan Secret Shop Radiant', 'Kelihatan outpost, secret shop, dan watcher di jungle atas Radiant.', 'Dire makin sering pakai ini setelah menit 8, dan separuh lebih ketahuan.'),
 's0': ('Deward cliff jungle Radiant', 'Radius sentry di sini nutup cliff yang paling sering diisi observer lawan.', 'Cek titik ini tiap mau farm atau lewat jungle Radiant.'),
 's1': ('Deward cliff jungle Dire', 'Sama, buat cliff di jungle Dire.', 'Kalau dia mati dan nggak kelihatan siapa-siapa, tebakan pertama: ada ward di cliff ini.'),
 's2': ('Mulut triangle Dire', 'Nutup watcher dan ward pinggir high ground di depan triangle Dire.', 'Sentry nomor satu buat Dire di midgame, dipasang di separuh match pro.'),
@@ -67,10 +81,11 @@ T = {  # id: (nama, kenapa, tips)
 's23': ('Rune atas', 'Nutup ward di sekitar rune atas.', 'Pasangannya sentry rune bawah.'),
 }
 MOVE = {'s10': (3840, -4992)}            # titik rata-rata jatuh di pohon, digeser ke tanah terdekat
+MID = 'o4 o5 o7 o9 o14 o15 o16 o17 o20 o22 o23 o25 o27 o28 o29 l0'.split()   # ward mid dan power rune
 out = []
 for w in json.load(open(HERE / 'extra' / 'ward_spots.json')):
     if w['id'] not in T: continue
     n, why, tip = T[w['id']]; x, y = MOVE.get(w['id'], (w['x'], w['y']))
-    out.append(dict(id=w['id'], t=w['t'], x=x, y=y, n=n, why=why, tip=tip, use=w['use']))
+    out.append(dict(id=w['id'], t=w['t'], x=x, y=y, n=n, why=why, tip=tip, use=w['use'], a='mid' if w['id'] in MID else 'top' if y > x else 'bot'))
 (HERE.parent / 'docs/dota2/data/wards.js').write_text('window.WARDS=' + json.dumps(out, ensure_ascii=False, separators=(',', ':')) + ';\n')
 print(len(out), 'titik')

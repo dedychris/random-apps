@@ -61,7 +61,7 @@ function home() {
 
 /* ================= MAP ================= */
 const P = v => (v + M.crop) / (2 * M.crop) * 100;
-const S = { mode: 'ward', side: 'rad', ph: 0, ty: 'obs', sel: null, t: 0, mine: [], place: 'obs', msel: null, obj: null };
+const S = { mode: 'ward', side: 'rad', ph: 0, ty: 'obs', ar: 'all', sel: null, t: 0, mine: [], place: 'obs', msel: null, obj: null };
 const R = { obs: 1600, sen: 1050 };
 let world, box, T = { x: 0, y: 0, k: 1 };
 
@@ -99,13 +99,27 @@ function objMarkers() {
   add('torm', 'b', ICON.torm, 'Tormentor', live ? o => pos(o) !== st.torm : null);
   return h;
 }
-const wardList = () => WARDS.filter(w => w.t === S.ty && w.use[S.side][S.ph][0] >= 3).sort((a, b) => b.use[S.side][S.ph][0] - a.use[S.side][S.ph][0]).slice(0, 14);
+/* camp dianggap kelihatan kalau minimal sepertiga area 5x5 sel di tengahnya kebuka */
+const NEAR = [-2, -1, 0, 1, 2].flatMap(i => [-2, -1, 0, 1, 2].map(j => [i * M.cell, j * M.cell]));
+const campsIn = v => { const s = new Set(v.cells); return M.obj.camp.filter(([x, y]) => NEAR.filter(d => s.has(V.idx(x + d[0], y + d[1]))).length >= 8); };
+const wardCamps = w => w.camps ||= w.t === 'obs' ? campsIn(V.see(w.x, w.y, R.obs)) : [];
+const areaOf = w => w.a === 'mid' ? 'mid' : (w.a === 'bot') === (S.side === 'rad') ? 'safe' : 'off';
+const campText = L => Object.entries(L.reduce((n, c) => (n[c[2]] = (n[c[2]] || 0) + 1, n), {})).map(([t, n]) => `${n} ${CAMP[t][2].toLowerCase()}`).join(', ');
+const wardList = () => {
+  const use = w => w.use[S.side][S.ph][0], L = WARDS.filter(w => w.t === S.ty).sort((a, b) => use(b) - use(a));
+  if (S.ty === 'sen') return L.filter(w => use(w) >= 3).slice(0, 14);
+  if (S.ar === 'jgl') return L.filter(w => use(w) >= 1 && wardCamps(w).length).sort((a, b) => wardCamps(b).length - wardCamps(a).length);
+  if (S.ar !== 'all') return L.filter(w => use(w) >= 1 && areaOf(w) === S.ar);
+  if (S.ph) return L.filter(w => use(w) >= 3).slice(0, 14);
+  return ['mid', 'safe', 'off'].flatMap(k => L.filter(w => use(w) >= 3 && areaOf(w) === k).slice(0, 5)).sort((a, b) => use(b) - use(a));   // fase lane: tiap area kebagian
+};
 
 function draw() {                                        // isi dunia: marker, fog, lingkaran jangkauan
   let h = objMarkers(), rings = '', fogW = [];
   if (S.mode === 'ward') {
     for (const w of wardList()) h += mk(w.x, w.y, `ward ${S.sel === w.id ? 'sel' : ''}`, ICON[w.t], w.n, `data-ward="${w.id}"`);
-    const w = WARDS.find(x => x.id === S.sel); if (w) fogW = [w];
+    const w = WARDS.find(x => x.id === S.sel);
+    if (w) { fogW = [w]; for (const c of wardCamps(w)) h += mk(c[0], c[1], 's', dot(CAMP[c[2]][1], CAMP[c[2]][0]), CAMP[c[2]][2], 'off'); }
   } else if (S.mode === 'mine') {
     S.mine.forEach((w, i) => h += mk(w.x, w.y, `ward mine ${S.msel === i ? 'sel' : ''}`, ICON[w.t], `Ward ${i + 1}`, `data-mine="${i}"`)); fogW = S.mine;
   }
@@ -176,7 +190,7 @@ function wardInfo(w) {
   const u = w.use[S.side][S.ph], v = V.see(w.x, w.y, R.obs), dw = u[1];
   return `<div class="info" aria-live="polite"><h3>${ICON[w.t].replace('<svg', '<svg width="24"')}${w.n}</h3><p>${w.why}</p>
   ${w.t === 'obs' ? `<div><div class="meter" role="img" aria-label="Vision ${v.pct} persen"><i style="width:${v.pct}%"></i></div><p class="small mut" style="margin-top:5px">${v.pct}% area jangkauannya kebuka. Sisanya ketutup pohon atau high ground.</p></div>` : ''}
-  <dl class="kv"><dt>Dipakai ${SD[S.side]}</dt><dd class="num">${u[0]}% dari ${C.pro.n} match pro</dd>
+  <dl class="kv">${w.t === 'obs' ? `<dt>Camp kelihatan</dt><dd class="num">${campText(wardCamps(w)) || 'nggak ada'}</dd>` : ''}<dt>Dipakai ${SD[S.side]}</dt><dd class="num">${u[0]}% dari ${C.pro.n} match pro</dd>
   ${dw != null ? `<dt>Hilang sebelum habis</dt><dd class="num">${dw}%${dw >= 50 ? `, separuhnya hilang dalam ${dec(u[2])} menit` : ''}</dd>` : ''}</dl>
   ${w.tip ? `<p>${w.tip}</p>` : ''}</div>`;
 }
@@ -187,8 +201,10 @@ function side() {
     h = `<div class="field"><span>Ward</span>${chips('ty', [['obs', 'Observer'], ['sen', 'Sentry']], S.ty)}</div>
     <div class="field"><span>Tim lu</span>${chips('side', [['rad', 'Radiant'], ['dire', 'Dire']], S.side)}</div>
     <div class="field"><span>Menit</span>${chips('ph', [[0, '0–8'], [1, '8–25'], [2, '25+']], S.ph)}</div>
-    ${w ? wardInfo(w) : `<p class="mut">${C.wardIntro[S.ty][S.ph]}</p>`}
-    <div class="list">${L.map(x => `<button data-ward="${x.id}" aria-pressed="${x.id === S.sel}">${ICON[x.t]}<span>${x.n}</span><span class="num mut">${x.use[S.side][S.ph][0]}%</span></button>`).join('')}</div>
+    ${S.ty === 'obs' ? `<div class="field"><span>Area</span>${chips('ar', [['all', 'Ringkasan'], ['safe', 'Safe lane'], ['off', 'Offlane'], ['mid', 'Mid dan rune'], ['jgl', 'Lihat isi jungle']], S.ar)}</div>` : ''}
+    ${S.ty === 'obs' && S.ar !== 'all' ? `<p class="mut">${S.ar === 'jgl' ? C.wardArea.jgl : C.wardArea[S.ar][S.side]}</p>` : ''}
+    ${w ? wardInfo(w) : S.ty === 'obs' && S.ar !== 'all' ? '' : `<p class="mut">${C.wardIntro[S.ty][S.ph]}</p>`}
+    <div class="list">${L.map(x => `<button data-ward="${x.id}" aria-pressed="${x.id === S.sel}">${ICON[x.t]}<span>${x.n}</span><span class="num mut">${S.ty === 'obs' && S.ar === 'jgl' ? wardCamps(x).length + ' camp, ' : ''}${x.use[S.side][S.ph][0]}%</span></button>`).join('')}</div>
     <p class="small mut">Persen = seberapa sering ${SD[S.side]} memasang ward di sekitar titik itu pada ${PH[S.ph]}, dari ${C.pro.n} match pro patch 7.42.</p>`;
   } else if (S.mode === 'mine') {
     const obs = S.mine.filter(w => w.t === 'obs'), all = new Set(); obs.forEach(w => V.see(w.x, w.y, R.obs).cells.forEach(c => all.add(c)));
@@ -208,7 +224,7 @@ function side() {
 function seen(w, v) {
   const N = { rosh: 'pit Roshan', torm: 'Tormentor', lotus: 'Lotus Pool', wisdom: 'Wisdom Shrine', gate: 'Twin Gate', outpost: 'outpost', power: 'power rune', bounty: 'bounty rune', shop: 'secret shop' }, s = [];
   for (const k in N) if (M.obj[k].some(([x, y]) => [[0, 0], [-128, 0], [128, 0], [0, 128], [0, -128]].some(d => V.sees(v, x + d[0], y + d[1])))) s.push(N[k]);
-  const c = M.obj.camp.filter(([x, y]) => V.sees(v, x, y)).length; if (c) s.push(`${c} camp jungle`);
+  const c = campsIn(v).length; if (c) s.push(`${c} camp jungle`);
   return s.length ? `<p>Kelihatan dari sini: ${s.join(', ')}.</p>` : '';
 }
 function map(sub) {
@@ -229,8 +245,8 @@ function map(sub) {
   $('.side').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.ward) return pick(d.ward);
-    if (d.ty) S.ty = d.ty; if (d.side) S.side = d.side; if (d.ph) S.ph = +d.ph; if (d.place) S.place = d.place;
-    if (d.ty || d.side || d.ph) S.sel = wardList()[0]?.id;
+    if (d.ty) S.ty = d.ty; if (d.side) S.side = d.side; if (d.ar) S.ar = d.ar; if (d.ph) S.ph = +d.ph; if (d.place) S.place = d.place;
+    if (d.ty || d.side || d.ph || d.ar) S.sel = wardList()[0]?.id;
     if ('del' in d) { S.mine.splice(S.msel, 1); S.msel = S.mine.length ? 0 : null; save(); } if ('clear' in d) { S.mine = []; S.msel = null; save(); }
     const key = Object.keys(d)[0], val = d[key]; draw(); side(); $(`.side [data-${key}="${val}"]`)?.focus({ preventScroll: true });
   });

@@ -8,13 +8,19 @@ def inside(x,y,poly):
         if (b>y)!=(e>y) and x<(d-a)*(y-b)/(e-b)+a: c=not c
     return c
 out=[]
-for ty,top,R in(('obs',40,380),('sen',24,380)):
-    for i,(rep,g) in enumerate(cluster([p for p in P if p['t']==ty],R=R,top=top)):
-        e=dict(id=f'{ty[0]}{i}',t=ty,x=round(rep['x']),y=round(rep['y']),n=len(g),use={})
+used=set()                                    # ward yang sudah masuk salah satu titik
+LANE=lambda p:p['t']=='obs' and p['tm']<480 and abs(p['x']-p['y'])>4300 and id(p) not in used
+# 'l' = titik khas lane atas/bawah di menit 0-8 yang kalah jumlah dari ward midgame, jadi dicari terpisah dari sisa ward
+for ty,top,R in(('obs',40,380),('sen',24,380),('lane',14,380)):
+    src=[p for p in P if (LANE(p) if ty=='lane' else p['t']==ty)]
+    for i,(rep,g) in enumerate(cluster(src,R=R,top=top)):
+        if ty=='obs': used|={id(p) for p in g}
+        if ty=='lane': g=[p for p in P if p['t']=='obs' and id(p) not in used and (p['x']-rep['x'])**2+(p['y']-rep['y'])**2<R*R]
+        e=dict(id=f'{ty[0]}{i}',t='sen' if ty=='sen' else 'obs',x=round(rep['x']),y=round(rep['y']),n=len(g),use={})
         for s in('rad','dire'):
             row=[]
             for ph,a,b in cl.PH:
-                q=[p for p in g if p['s']==s and a<=p['tm']<b]; lim=355 if ty=='obs' else 415
+                q=[p for p in g if p['s']==s and a<=p['tm']<b]; lim=415 if ty=='sen' else 355
                 lf=[p['life'] for p in q if p['life'] is not None]
                 row.append([round(100*len({p['m'] for p in q})/NM),round(100*sum(l<lim for l in lf)/len(lf)) if len(lf)>=8 else None,round(st.median(lf)/60,1) if len(lf)>=8 else None])
             e['use'][s]=row

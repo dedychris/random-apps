@@ -42,8 +42,14 @@ mapSub: {
   mine: 'Pasang ward di mana pun dan lihat apa saja yang kebuka. Pohon dan tinggi tanahnya dari data map 7.42. Hitungan vision-nya perkiraan yang dekat, bukan engine Dota langsung.',
   obj: 'Semua objektif, camp jungle, dan jamnya. Geser menit buat lihat apa yang berubah.',
 },
+wardArea: {
+  safe: { rad: 'Safe lane Radiant itu lane bawah. Ward di sini buat jaga carry lu: siapa yang datang dari river, jungle, atau Twin Gate.', dire: 'Safe lane Dire itu lane atas. Ward di sini buat jaga carry lu: siapa yang datang dari river, jungle, atau Twin Gate.' },
+  off: { rad: 'Offlane Radiant itu lane atas, nempel jungle Dire. Ward di sini buat lihat support Dire pull dan stack, plus siapa yang mau gank lu.', dire: 'Offlane Dire itu lane bawah, nempel jungle Radiant. Ward di sini buat lihat support Radiant pull dan stack, plus siapa yang mau gank lu.' },
+  mid: { rad: 'Ward buat mid dan power rune: siapa yang ngambil rune dan dari arah mana gank datang.', dire: 'Ward buat mid dan power rune: siapa yang ngambil rune dan dari arah mana gank datang.' },
+  jgl: 'Cuma ward yang bisa lihat minimal satu camp. Dari lane, isi jungle biasanya ketutup pohon dan high ground. Makanya di awal, pasang di high ground dekat bounty rune. Tim pro kebanyakan masang itu sebelum menit 1, barengan ngambil bounty.',
+},
 wardIntro: {
-  obs: ['Di 8 menit pertama ward ditaruh di sekitar rune dan lane mid.', 'Begitu lane selesai, ward pindah ke cliff di atas jungle dan jalur ke Roshan.', 'Di late game pasang ward di tempat fight berikutnya, bukan di tempat fight barusan.'],
+  obs: ['Di 8 menit pertama ward dibagi ke rune, mid, dan dua sisi lane. Pilih area di atas buat lihat titik per lane.', 'Begitu lane selesai, ward pindah ke cliff di atas jungle dan jalur ke Roshan.', 'Di late game pasang ward di tempat fight berikutnya, bukan di tempat fight barusan.'],
   sen: ['Di awal, sentry dipakai buat ngunci camp pull dan rebutan vision mid.', 'Midgame, sentry dipasang di mulut triangle dan dekat dua pit Roshan.', 'Late game, bersihin cliff dulu sebelum carry lu masuk jungle.'],
 },
 obj: {

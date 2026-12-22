@@ -50,6 +50,6 @@
     const walk = cells.filter(i => !(flag[i] & NAV)).length;
     return { cells, level: z, pct: total ? Math.min(100, Math.round(walk / total * 100)) : 0 };
   }
-  window.Vision = { see, why, N, level: (x, y) => lvl[toGrid(y) * N + toGrid(x)],
+  window.Vision = { see, why, N, idx: (x, y) => toGrid(y) * N + toGrid(x), level: (x, y) => lvl[toGrid(y) * N + toGrid(x)],
     sees: (v, x, y) => v.cells.includes(toGrid(y) * N + toGrid(x)) };
 })();
