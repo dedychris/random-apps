@@ -1,0 +1,65 @@
+{
+ "bex": {
+  "horror_resistance_share_percent": "50",
+  "attack_damage_pct": "35",
+  "slow_resistance": "100"
+ },
+ "dawnbreaker": {
+  "allied_healing_pct": "50"
+ },
+ "death_prophet": {
+  "heal_percent": "50"
+ },
+ "grimstroke": {
+  "immunity_resist": "90"
+ },
+ "invoker": {
+  "cataclysm_max_range": "180",
+  "cataclysm_min_range": "90"
+ },
+ "kunkka": {
+  "ghostship_absorb": "35",
+  "damage_threshold": "65"
+ },
+ "lone_druid": {
+  "hits_required": "5"
+ },
+ "muerta": {
+  "bonus_spell_damage_pct": "-20",
+  "spell_amp_per_stack": "1"
+ },
+ "night_stalker": {
+  "bonus_bonus_movement_speed_pct_night": "15",
+  "bonus_bonus_attack_speed_night": "70"
+ },
+ "primal_beast": {
+  "slow_resistance_per_threshold": "0.75",
+  "aoe_per_threshold": "0.5",
+  "base_slow_resist": "10"
+ },
+ "sand_king": {
+  "shard_interval": "3"
+ },
+ "shredder": {
+  "radius": "225"
+ },
+ "skywrath_mage": {
+  "extra_bolt_search_radius": "500"
+ },
+ "sven": {
+  "scepter_bonus_damage": "180",
+  "base_barrier_amount": "350"
+ },
+ "templar_assassin": {
+  "extra_damage": "400"
+ },
+ "undying": {
+  "tombstone_stun_penalty": "2"
+ },
+ "vengefulspirit": {
+  "bounce_range_pct": "75"
+ },
+ "winter_wyvern": {
+  "tooltip_int_pct": "25"
+ }
+}
