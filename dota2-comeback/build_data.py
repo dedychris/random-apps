@@ -2,7 +2,7 @@
 """Buat data hero dan item dari odota/dotaconstants, dibandingkan dengan patch 7.35 (Desember 2023).
 
 Pakai: python3 build_data.py /path/ke/clone/dotaconstants   (clone penuh, bukan --depth 1)
-Hasil: ../docs/dota2/data/{heroes,items}.js dan data/h/<hero>.js
+Hasil: ../docs/dota2/data/{heroes,items}.js dan data/h/<0..7>.js
 """
 import html, json, re, subprocess, sys
 from pathlib import Path
@@ -123,7 +123,7 @@ def agh(x):
     return r
 
 (OUT / 'h').mkdir(parents=True, exist_ok=True)
-index = []
+index, detail = [], {}
 for hid, h in H.items():
     name = h['name']; key = name[14:]; o = OH.get(hid)
     now, was = kit(name, A, HA), kit(name, OA, OHA)
@@ -151,9 +151,15 @@ for hid, h in H.items():
              str=[h['base_str'], h['str_gain']], agi=[h['base_agi'], h['agi_gain']], int=[h['base_int'], h['int_gain']]),
              ab=now, tal=talents(name, A, HA), otal=talents(name, OA, OHA) if o else [], agh=ag, oagh=oag,
              added=added, gone=[dict(n=a['n'], d=a['d']) for a in core(was) if a['n'] in gone], notes=notes(key))
-    (OUT / 'h' / f'{key}.js').write_text(f'(window.HERO_D=window.HERO_D||{{}})[{json.dumps(key)}]=' +
-                                         json.dumps(d, ensure_ascii=False, separators=(',', ':')) + ';\n')
+    detail[key] = d
 index.sort(key=lambda e: e['n'])
+CHUNK = 16                                      # detail 16 hero per file; `i` = nomor petak ikon di sprite ab-<file>.webp
+for g in range(0, len(index), CHUNK):
+    part, n = {e['k']: detail[e['k']] for e in index[g:g + CHUNK]}, 0
+    for d in part.values():
+        for a in d['ab']:
+            if not a['hidden'] or a.get('innate'): a['i'] = n; n += 1
+    (OUT / 'h' / f'{g // CHUNK}.js').write_text(f'(window.HERO_D=window.HERO_D||[])[{g // CHUNK}]=' + json.dumps(part, ensure_ascii=False, separators=(',', ':')) + ';\n')
 (OUT / 'heroes.js').write_text('window.HEROES=' + json.dumps(index, ensure_ascii=False, separators=(',', ':')) + ';\n')
 
 # ---------- item ----------
@@ -209,4 +215,4 @@ if __name__ == '__main__':
     print('items', len(items), Counter(e.get('s') for e in items)); print('baru', [(e['n'], e['c'], e.get('t')) for e in items if e.get('s') == 'baru'])
     print('hilang', [e['n'] for e in items if e.get('s') == 'hilang'])
     print('neutral', {t: [e['n'] for e in items if e.get('t') == t and e.get('s') != 'hilang'] for t in range(1, 6)})
-    print('kosong', [a['k'] for f in index for a in json.loads((OUT / 'h' / (f['k'] + '.js')).read_text().split('=', 2)[2].rstrip(';\n'))['ab'] if not a['d']])
+    print('kosong', [a['k'] for d in detail.values() for a in d['ab'] if not a['d']])

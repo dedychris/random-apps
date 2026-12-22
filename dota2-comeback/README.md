@@ -23,7 +23,7 @@ python3 $P/pull.py && python3 $P/left.py && python3 $P/uniq.py && python3 $P/her
 ```
 
 3. Salin `uniq.json` ke `extra/ward_spots.json`, `hstat.json` ke `extra/hero_stats.json`, `thin.json` ke `extra/thin_builds.json`.
-4. Jalanin `build_map.py`, `build_data.py`, dan `make_wards.py` dari folder ini. Nomor id ward bisa berubah, jadi cek lagi nama dan penjelasannya di `make_wards.py`.
+4. Jalanin `build_map.py`, `build_data.py`, `build_img.py`, dan `make_wards.py` dari folder ini. `build_img.py` harus setelah `build_data.py`, karena urutan ikon di sprite ikut data itu. Nomor id ward bisa berubah, jadi cek lagi nama dan penjelasannya di `make_wards.py`.
 
 `extra/ability_desc.json` dan `extra/desc_values.json` diambil dari datafeed dota2.com, buat deskripsi yang kosong di dotaconstants.
 

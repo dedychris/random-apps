@@ -9,7 +9,11 @@ const view = $('#view');
 const POS = { 1: 'Carry', 2: 'Mid', 3: 'Offlane', 4: 'Support 4', 5: 'Support 5' };
 const ATTR = { str: 'Strength', agi: 'Agility', int: 'Intelligence', all: 'Universal' };
 const LV = { baru: 'Hero baru', rework: 'Skill banyak diganti', beda: 'Ada yang diganti', mirip: 'Skill lama, angka baru' };
-const CDN = 'https://cdn.cloudflare.steamstatic.com/apps/dota2/images/dota_react/abilities/';
+const slug = k => k.replace(/_/g, '-');
+HEROES.forEach((h, i) => { h.i = i; h.g = i >> 4; }); ITEMS.forEach((x, i) => { x.i = i; });
+/* petak ke-i dari sprite hasil build_img.py */
+const spr = (cls, file, i, cols, n) => { const rows = Math.ceil(n / cols), y = rows > 1 ? (i / cols | 0) / (rows - 1) * 100 : 0; return `<span class="sp ${cls}" aria-hidden="true" style="background-image:url(img/${file}.webp);background-size:${cols * 100}% ${rows * 100}%;background-position:${(i % cols) / (cols - 1) * 100}% ${y}%"></span>`; };
+const itemPic = i => spr('ii', 'items', i.i, 16, ITEMS.length);
 
 /* ---------- ikon map ---------- */
 const svg = (b, a = '') => `<svg viewBox="0 0 24 24" aria-hidden="true" ${a}>${b}</svg>`;
@@ -33,8 +37,8 @@ const ICON = {
 const CAMP = [['S', '#7fae62', 'Camp kecil'], ['M', '#c79a3e', 'Camp medium'], ['L', '#c86a3a', 'Camp besar'], ['A', '#9c5bd0', 'Camp ancient']];
 
 /* ---------- komponen kecil ---------- */
-const pic = (h, lazy) => `<img src="img/h/${h.k}.webp" alt="" width="256" height="144" ${lazy ? 'loading="lazy"' : ''}>`;
-const item = (k, note) => { const i = IT[k]; if (!i) return ''; return `<a class="it" href="#/item/${k}"><img src="img/i/${k}.webp" alt="" width="88" height="64" loading="lazy">${esc(i.n)}${note ? ` <span class="mut num">${note}</span>` : ''}</a>`; };
+const pic = h => spr('hi', 'heroes', h.i, 16, HEROES.length);
+const item = (k, note) => { const i = IT[k]; if (!i) return ''; return `<a class="it" href="#item-${slug(k)}">${itemPic(i)}${esc(i.n)}${note ? ` <span class="mut num">${note}</span>` : ''}</a>`; };
 const li = a => `<ul>${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
 const chips = (name, opts, cur) => `<div class="chips" role="group">${opts.map(([v, t]) => `<button class="chip" data-${name}="${v}" aria-pressed="${String(cur) === String(v)}">${t}</button>`).join('')}</div>`;
 
@@ -48,7 +52,7 @@ function home() {
   ${C.thenNow.map(([a, b, c]) => `<tr><td>${a}</td><td data-l="2023">${b}</td><td data-l="Sekarang">${c}</td></tr>`).join('')}</tbody></table></section>
   <section><h2>Map 2023 lawan map sekarang</h2><p>Geser garisnya.</p>
   <div class="two"><div class="cmp" style="--p:50%"><img src="img/map-742.webp" alt="Map Dota 2 patch 7.42" width="1800" height="1800"><img class="a" src="img/map-735.webp" alt="Map Dota 2 patch 7.35" width="1200" height="1200"><i class="bar"></i><span class="l">2023</span><span class="r">Sekarang</span><input type="range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan map 2023 dan sekarang"></div>
-  <div class="stack">${li(C.mapDiff)}<div class="chips"><a class="chip" href="#/map/objektif">Buka map objektif</a><a class="chip" href="#/map">Buka simulasi ward</a></div></div></div></section>
+  <div class="stack">${li(C.mapDiff)}<div class="chips"><a class="chip" href="#map-objektif">Buka map objektif</a><a class="chip" href="#map">Buka simulasi ward</a></div></div></div></section>
   <section><h2>Rencana balik main</h2><p>Urutan yang masuk akal buat 10 game pertama.</p><ol class="plan">${C.plan.map(([a, b]) => `<li><div><b>${a}</b><br>${b}</div></li>`).join('')}</ol></section>
   <section><h2>Istilah yang belum ada waktu lu main</h2><dl class="kv" style="gap:10px 20px;margin-top:14px">${C.glossary.map(([a, b]) => `<dt style="color:var(--text);font-weight:700">${a}</dt><dd style="max-width:64ch">${b}</dd>`).join('')}</dl></section>
   </div>`;
@@ -212,7 +216,7 @@ function map(sub) {
   try { if (!S.mine.length) S.mine = JSON.parse(localStorage.getItem('dota2-wards') || '[]').filter(w => R[w.t] && isFinite(w.x) && isFinite(w.y)); } catch (e) {}
   view.innerHTML = `<div class="wrap"><h1>${{ ward: 'Titik ward', obj: 'Isi map', mine: 'Coba pasang ward' }[S.mode]}</h1>
   <p style="margin:8px 0 16px" class="mut">${C.mapSub[S.mode]}</p>
-  <nav class="chips" aria-label="Mode map">${[['', 'Titik ward pro', 'ward'], ['/coba', 'Pasang sendiri', 'mine'], ['/objektif', 'Objektif dan camp', 'obj']].map(([h, t, m]) => `<a class="chip" href="#/map${h}" ${S.mode === m ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
+  <nav class="chips" aria-label="Mode map">${[['', 'Titik ward pro', 'ward'], ['-coba', 'Pasang sendiri', 'mine'], ['-objektif', 'Objektif dan camp', 'obj']].map(([h, t, m]) => `<a class="chip" href="#map${h}" ${S.mode === m ? 'aria-current="page"' : ''}>${t}</a>`).join('')}</nav>
   <div class="mapgrid"><div class="mapcol"><div class="map"><div class="world"><img src="img/map-742.webp" alt="Map Dota 2 patch 7.42" width="1800" height="1800"><canvas width="${V.N}" height="${V.N}"></canvas><svg class="rings" viewBox="0 0 100 100"></svg><div class="pins"></div></div>
   <div class="zoom"><button data-z="+" aria-label="Perbesar">+</button><button data-z="-" aria-label="Perkecil">−</button><button data-z="0" aria-label="Kembali ke ukuran awal" style="font-size:.95rem">1:1</button></div><div class="toast" role="status" hidden></div></div>
   ${S.mode === 'obj' ? `<div class="clock"><output class="num" for="jam">${mm(S.t)}</output><input id="jam" type="range" min="0" max="60" step="0.5" value="${S.t}" aria-label="Menit game"><small></small></div>` : ''}</div><div class="side"></div></div></div>`;
@@ -247,7 +251,7 @@ function heroes(pos) {
     const q = F.q.trim().toLowerCase();
     const L = HEROES.filter(h => (!F.pos || (F.pos === 'j' ? C.jungle[h.k] : h.pos.includes(+F.pos))) && (!F.attr || h.attr === F.attr) && (!F.deep || deep(h.k)) && (!F.lv || h.lv === F.lv) && (!q || h.n.toLowerCase().includes(q) || (h.al || []).some(a => a.toLowerCase().startsWith(q))));
     $('#cnt').textContent = `${L.length} hero${F.pos === 'j' && L.length ? ' yang cepat bersihin jungle' : ''}`;
-    $('.hgrid').innerHTML = L.map(h => `<a class="hc a-${h.attr}" href="#/hero/${h.k}"><span class="pic">${pic(h, 1)}${deep(h.k) ? '<span class="star">Pilihan</span>' : ''}</span><span class="nm">${esc(h.n)}</span><span class="sub">${h.pos.map(p => POS[p]).join(', ') || 'Fleksibel'}</span></a>`).join('') || '<p style="grid-column:1/-1">Nggak ada yang cocok. Longgarin saringannya.</p>';
+    $('.hgrid').innerHTML = L.map(h => `<a class="hc a-${h.attr}" href="#hero-${slug(h.k)}"><span class="pic">${pic(h)}${deep(h.k) ? '<span class="star">Pilihan</span>' : ''}</span><span class="nm">${esc(h.n)}</span><span class="sub">${h.pos.map(p => POS[p]).join(', ') || 'Fleksibel'}</span></a>`).join('') || '<p style="grid-column:1/-1">Nggak ada yang cocok. Longgarin saringannya.</p>';
   };
   list();
   $('.search').addEventListener('input', e => { F.q = e.target.value; list(); });
@@ -256,25 +260,25 @@ function heroes(pos) {
     $$('.tools button').forEach(x => { const y = x.dataset; x.setAttribute('aria-pressed', 'pos' in y ? y.pos === F.pos : 'attr' in y ? y.attr === F.attr : 'lv' in y ? y.lv === F.lv : F.deep); }); list(); });
 }
 const loaded = {};
-const load = k => loaded[k] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = `data/h/${k}.js`; s.onload = ok; s.onerror = () => { delete loaded[k]; no(); }; document.head.append(s); });
+const load = g => loaded[g] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = `data/h/${g}.js`; s.onload = ok; s.onerror = () => { delete loaded[g]; no(); }; document.head.append(s); });
 
 async function hero(k) {
   const h = HB[k]; if (!h) return notFound(); const token = location.hash;
   view.innerHTML = `<div class="wrap"><p class="mut">Memuat ${esc(h.n)}…</p></div>`;
-  try { await load(k); } catch (e) { view.innerHTML = `<div class="wrap"><h1>${esc(h.n)}</h1><p style="margin-top:12px">Data hero gagal dimuat. Cek koneksi, lalu buka lagi halaman ini.</p></div>`; return; }
+  try { await load(h.g); } catch (e) { view.innerHTML = `<div class="wrap"><h1>${esc(h.n)}</h1><p style="margin-top:12px">Data hero gagal dimuat. Cek koneksi, lalu buka lagi halaman ini.</p></div>`; return; }
   if (location.hash !== token) return;
-  const d = window.HERO_D[k], g = deep(k), st = h.st;
+  const part = window.HERO_D[h.g], d = part[k], abN = Object.values(part).reduce((n, x) => n + x.ab.filter(q => q.i != null).length, 0), g = deep(k), st = h.st;
   const beh = { 'No Target': 'tanpa target', 'Unit Target': 'target unit', 'Point Target': 'target titik', Passive: 'pasif', AOE: 'area', Channeled: 'channeling', Toggle: 'toggle', Autocast: 'autocast' };
-  const abil = a => `<div class="ab"><img src="${CDN}${a.k}.png" alt="" width="56" height="56" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'noimg'}))"><div class="stack" style="gap:7px"><h3>${esc(a.n)}<small>${[a.innate ? 'bawaan (innate)' : '', ...a.b.map(b => beh[b]).filter(Boolean)].filter(Boolean).join(', ')}${d.added.includes(a.n) ? ' <span class="tag lv-baru">baru sejak 2023</span>' : ''}</small></h3>
+  const abil = a => `<div class="ab">${a.i == null ? '<span class="sp"></span>' : spr('', `ab-${h.g}`, a.i, 12, abN)}<div class="stack" style="gap:7px"><h3>${esc(a.n)}<small>${[a.innate ? 'bawaan (innate)' : '', ...a.b.map(b => beh[b]).filter(Boolean)].filter(Boolean).join(', ')}${d.added.includes(a.n) ? ' <span class="tag lv-baru">baru sejak 2023</span>' : ''}</small></h3>
     <p class="d" lang="en">${esc(a.d)}</p><p class="meta num">${[a.cd && `Cooldown ${esc(a.cd)}`, a.mc && `Mana ${esc(a.mc)}`, a.dt && `Damage ${esc(a.dt)}`, a.bkb && `Tembus BKB: ${/^y/i.test(a.bkb) ? 'ya' : 'tidak'}`].filter(Boolean).join(' · ')}</p>
     ${a.a.length ? `<p class="meta num" lang="en">${a.a.map(([x, y]) => `${esc(x)}: ${esc(y)}`).join(' · ')}</p>` : ''}</div></div>`;
   const vis = d.ab.filter(a => !a.hidden || a.innate);
   const builds = (h.b || []).map(b => `<h3 style="margin-top:18px">${POS[b.p]}</h3><p class="small mut" style="margin:4px 0 10px">Dari ${b.n} game pro ${b.s === 741 ? 'sejak patch 7.41' : 'di patch 7.42'}. Angkanya median menit item itu jadi.</p><div class="build">${[['Awal', 0, 11], ['Tengah', 11, 24], ['Akhir', 24, 99]].map(([t, x, y]) => { const L = b.i.filter(i => i[2] >= x && i[2] < y); return L.length ? `<div><b>${t}</b><div class="its">${L.map(i => item(i[0], `${i[2]}'`)).join('')}</div></div>` : ''; }).join('')}</div>`).join('');
-  view.innerHTML = `<div class="wrap a-${h.attr}"><p style="margin-bottom:16px"><a href="#/hero">Semua hero</a></p>
+  view.innerHTML = `<div class="wrap a-${h.attr}"><p style="margin-bottom:16px"><a href="#hero">Semua hero</a></p>
   <div class="hh"><div class="pic">${pic(h)}</div><div class="stack" style="gap:9px"><h1>${esc(h.n)}</h1>
   <p><span class="tag lv-${h.lv}">${LV[h.lv]}</span>. ${ATTR[h.attr]}${h.oa ? ` (2023: ${ATTR[h.oa]})` : ''}, ${h.atk === 'M' ? 'melee' : 'ranged'}. ${h.pos.map(p => POS[p]).join(', ')}.</p>
   ${st ? `<p class="mut num">Winrate pub 7 hari: ${dec(st.pub[1])}% dari ${fmt(st.pub[0])} pick. Di rank Herald sampai Archon: ${dec(st.low)}%.</p>` : ''}</div></div>
-  ${g ? `<section><h2>Cara mainnya</h2><div class="stack" style="margin-top:12px"><p>${g.why}</p><h3>Di lane</h3><p>${g.lane}</p><h3>Setelah lane</h3>${li(g.play)}<h3>Hati-hati lawan</h3><p>${g.hard.map(x => `<a href="#/hero/${x}">${esc(HB[x].n)}</a>`).join(', ')}. ${g.hw}</p>${g.diff ? `<h3>Yang beda buat lu</h3><p>${g.diff}</p>` : ''}</div></section>` : ''}
+  ${g ? `<section><h2>Cara mainnya</h2><div class="stack" style="margin-top:12px"><p>${g.why}</p><h3>Di lane</h3><p>${g.lane}</p><h3>Setelah lane</h3>${li(g.play)}<h3>Hati-hati lawan</h3><p>${g.hard.map(x => `<a href="#hero-${slug(x)}">${esc(HB[x].n)}</a>`).join(', ')}. ${g.hw}</p>${g.diff ? `<h3>Yang beda buat lu</h3><p>${g.diff}</p>` : ''}</div></section>` : ''}
   ${C.jungle[k] ? `<section><h2>Di jungle</h2><p style="color:var(--text)">${C.jungle[k]}</p></section>` : ''}
   <section><h2>Item</h2>${builds || '<p>Belum cukup game pro di patch ini buat bikin pola build yang bisa dipercaya.</p>'}</section>
   <section><h2>Dulu dan sekarang</h2>${h.lv === 'baru' ? '<p style="color:var(--text)">Hero ini belum ada waktu lu pensiun.</p>' : `<div class="stack">
@@ -284,7 +288,7 @@ async function hero(k) {
   ${d.stat.length ? `<table class="st"><thead><tr><th>Stat</th><th>2023</th><th>Sekarang</th></tr></thead><tbody class="num">${d.stat.map(([a, b, c]) => `<tr><td>${a}</td><td>${dec(b)}</td><td>${dec(c)}</td></tr>`).join('')}</tbody></table>` : ''}</div>`}</section>
   <section><h2>Skill sekarang</h2>${vis.map(abil).join('')}</section>
   <section><h2>Talent</h2><p>Tiap level pilih salah satu. Di level 27 sampai 30 sisanya kebuka juga.</p><table class="tal"><tbody>${d.tal.map((t, i) => `<tr><td lang="en">${esc(t[1] || '')}</td><th>${[10, 15, 20, 25][i]}</th><td lang="en">${esc(t[0] || '')}</td></tr>`).reverse().join('')}</tbody></table></section>
-  ${Object.keys(d.agh).length ? `<section><h2>Aghanim</h2>${[['scepter', "Aghanim's Scepter"], ['shard', "Aghanim's Shard"]].map(([s, n]) => d.agh[s] ? `<div class="ab"><img src="img/i/${s === 'scepter' ? 'ultimate_scepter' : 'aghanims_shard'}.webp" alt="" style="height:41px"><div class="stack" style="gap:6px"><h3>${n}<small>${esc(d.agh[s][0])}</small></h3><p class="d" lang="en">${esc(d.agh[s][1])}</p>${d.oagh[s] && d.oagh[s][1] !== d.agh[s][1] ? `<details><summary>Versi 2023</summary><div><p class="d mut" lang="en">${esc(d.oagh[s][1])}</p></div></details>` : ''}</div></div>` : '').join('')}</section>` : ''}
+  ${Object.keys(d.agh).length ? `<section><h2>Aghanim</h2>${[['scepter', "Aghanim's Scepter"], ['shard', "Aghanim's Shard"]].map(([s, n]) => d.agh[s] ? `<div class="ab">${itemPic(IT[s === 'scepter' ? 'ultimate_scepter' : 'aghanims_shard'])}<div class="stack" style="gap:6px"><h3>${n}<small>${esc(d.agh[s][0])}</small></h3><p class="d" lang="en">${esc(d.agh[s][1])}</p>${d.oagh[s] && d.oagh[s][1] !== d.agh[s][1] ? `<details><summary>Versi 2023</summary><div><p class="d mut" lang="en">${esc(d.oagh[s][1])}</p></div></details>` : ''}</div></div>` : '').join('')}</section>` : ''}
   ${d.notes.length ? `<section><h2>Riwayat perubahan</h2><p>Catatan resmi Valve sejak 7.36, terbaru di atas. Baris soal facet sengaja dibuang karena facet sudah dihapus.</p><div class="pn">${d.notes.map(([v, rows], i) => `<details ${i ? '' : 'open'}><summary>Patch ${v}</summary><div lang="en">${rows.map(([t, L]) => `<h3>${esc(t)}</h3><ul>${L.map(x => `<li style="white-space:pre-line">${esc(x)}</li>`).join('')}</ul>`).join('')}</div></details>`).join('')}</div></section>` : ''}</div>`;
 }
 
@@ -294,7 +298,7 @@ function items(k) {
   if (k && IT[k]) { IF.tab = 'semua'; IF.q = IT[k].n; } else if (k === undefined) { IF.q = ''; if (IF.tab === 'semua') IF.tab = 'baru'; }
   view.innerHTML = `<div class="wrap"><h1>Item</h1><p class="mut" style="margin-top:8px">Dibandingkan dengan toko patch 7.35, akhir 2023.</p>
   <div class="tools">${chips('tab', [['baru', 'Baru'], ['hilang', 'Dihapus'], ['harga', 'Harga berubah'], ['neutral', 'Neutral'], ['semua', 'Semua']], IF.tab)}<input class="search" type="search" placeholder="Cari item" aria-label="Cari item" value="${esc(IF.q)}"></div><div id="iv"></div></div>`;
-  const row = i => `<article class="irow"><img src="img/i/${i.k}.webp" alt="" width="88" height="64" loading="lazy"><div class="stack" style="gap:4px"><h3>${esc(i.n)}</h3><p class="num">${i.c ? `<span class="cost">${fmt(i.c)} gold</span>${i.oc ? ` <span class="mut">dulu ${fmt(i.oc)}</span>` : ''}` : ''}${i.t ? `<span class="cost">Tier ${i.t}</span>` : ''}${i.s === 'hilang' ? ' · <span class="lv-rework tag">sudah dihapus</span>' : i.s === 'baru' && IF.tab !== 'baru' && i.c ? ' · <span class="lv-baru tag">baru</span>' : ''}</p>${C.items[i.k] ? `<p>${C.items[i.k]}</p>` : ''}</div>
+  const row = i => `<article class="irow">${itemPic(i)}<div class="stack" style="gap:4px"><h3>${esc(i.n)}</h3><p class="num">${i.c ? `<span class="cost">${fmt(i.c)} gold</span>${i.oc ? ` <span class="mut">dulu ${fmt(i.oc)}</span>` : ''}` : ''}${i.t ? `<span class="cost">Tier ${i.t}</span>` : ''}${i.s === 'hilang' ? ' · <span class="lv-rework tag">sudah dihapus</span>' : i.s === 'baru' && IF.tab !== 'baru' && i.c ? ' · <span class="lv-baru tag">baru</span>' : ''}</p>${C.items[i.k] ? `<p>${C.items[i.k]}</p>` : ''}</div>
     <details ${IF.q && IF.q === i.n ? 'open' : ''}><summary>Detail</summary><div class="stack" lang="en" style="gap:8px">${i.parts.length ? `<p lang="id">Dirakit dari: ${i.parts.map(esc).join(', ')}</p>` : ''}${i.at.length ? `<p class="num">${i.at.map(esc).join(' · ')}</p>` : ''}${i.ab.map(a => `<p class="d"><b>${esc(a[1])}</b> (${a[0]}). ${esc(a[2])}</p>`).join('')}${i.notes.length ? `<p lang="id"><b>Perubahan terakhir, patch ${i.notes[0][0]}</b></p><ul>${i.notes[0][1].map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div></details></article>`;
   const list = () => {
     const q = IF.q.trim().toLowerCase(), hit = L => L.filter(i => !q || i.n.toLowerCase().includes(q)); let h;
@@ -314,22 +318,23 @@ function items(k) {
 function role(r) {
   r = C.roles[r] ? r : 'carry'; const g = C.roles[r];
   const mine = Object.keys(C.deep).filter(k => r === 'jungle' ? C.jungle[k] : HB[k].pos.includes(g.p) && C.deep[k].p.includes(g.p));
-  view.innerHTML = `<div class="wrap"><h1>Role</h1><nav class="chips" style="margin:18px 0 30px" aria-label="Pilih role">${Object.entries(C.roles).map(([k, x]) => `<a class="chip" href="#/role/${k}" ${k === r ? 'aria-current="page"' : ''}>${x.n}</a>`).join('')}</nav>
+  view.innerHTML = `<div class="wrap"><h1>Role</h1><nav class="chips" style="margin:18px 0 30px" aria-label="Pilih role">${Object.entries(C.roles).map(([k, x]) => `<a class="chip" href="#role-${k}" ${k === r ? 'aria-current="page"' : ''}>${x.n}</a>`).join('')}</nav>
   <h2>${g.t}</h2><p style="margin-top:8px">${g.intro}</p>
   <section style="margin-top:32px"><h2>Urutan kerja</h2><p>Kolom kiri itu menit game.</p><table class="vs"><tbody>${g.time.map(([a, b]) => `<tr><td class="num">${a}</td><td style="color:var(--text);width:auto" data-l="">${b}</td></tr>`).join('')}</tbody></table></section>
   <section><h2>Kebiasaan 2023 yang harus dibuang</h2>${li(g.old)}</section>
-  <section><h2>Hero buat mulai</h2><div class="hgrid" style="margin-top:14px">${mine.map(k => HB[k]).map(h => `<a class="hc a-${h.attr}" href="#/hero/${h.k}"><span class="pic">${pic(h, 1)}</span><span class="nm">${esc(h.n)}</span><span class="sub num">Winrate ${dec(h.st.pub[1])}%</span></a>`).join('')}</div>
-  <p style="margin-top:16px;color:var(--text)"><a href="#/hero/pos/${g.p || 'j'}">Lihat semua hero ${g.n.toLowerCase()}</a></p></section></div>`;
+  <section><h2>Hero buat mulai</h2><div class="hgrid" style="margin-top:14px">${mine.map(k => HB[k]).map(h => `<a class="hc a-${h.attr}" href="#hero-${slug(h.k)}"><span class="pic">${pic(h)}</span><span class="nm">${esc(h.n)}</span><span class="sub num">Winrate ${dec(h.st.pub[1])}%</span></a>`).join('')}</div>
+  <p style="margin-top:16px;color:var(--text)"><a href="#hero-pos-${g.p || 'j'}">Lihat semua hero ${g.n.toLowerCase()}</a></p></section></div>`;
 }
-const notFound = () => { view.innerHTML = '<div class="wrap"><h1>Halamannya nggak ada</h1><p style="margin-top:12px"><a href="#/">Balik ke depan</a></p></div>'; };
+const notFound = () => { view.innerHTML = '<div class="wrap"><h1>Halamannya nggak ada</h1><p style="margin-top:12px"><a href="#mulai">Balik ke depan</a></p></div>'; };
 
 /* ================= ROUTER ================= */
 let last = '';
 function route() {
-  const p = location.hash.replace(/^#\/?/, '').split('/'), top = p[0] || 'home';
+  const s = location.hash.replace(/^#/, ''), cut = s.indexOf('-'), top = (cut < 0 ? s : s.slice(0, cut)) || 'mulai', sub = cut < 0 ? undefined : s.slice(cut + 1);
+  const key = sub && ((top === 'hero' ? HEROES : top === 'item' ? ITEMS : []).find(x => slug(x.k) === sub) || { k: sub }).k, p = [top, key];
   $$('.top nav a').forEach(a => a.dataset.p === top ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   const keep = top === 'map' && last === 'map' ? scrollY : 0;
-  if (top === 'home') home(); else if (top === 'map') map(p[1]); else if (top === 'hero') p[1] === 'pos' ? heroes(p[2]) : p[1] ? hero(p[1]) : heroes(); else if (top === 'item') items(p[1]); else if (top === 'role') role(p[1]); else notFound();
+  if (top === 'mulai') home(); else if (top === 'map') map(p[1]); else if (top === 'hero') sub?.startsWith('pos-') ? heroes(sub.slice(4)) : p[1] ? hero(p[1]) : heroes(); else if (top === 'item') items(p[1]); else if (top === 'role') role(p[1]); else notFound();
   document.title = ({ map: 'Map dan ward', hero: p[1] && HB[p[1]] ? HB[p[1]].n : 'Hero', item: 'Item', role: 'Role' }[top] || 'Panduan') + ' · Balik ke Dota';
   scrollTo(0, keep); last = top;
 }
