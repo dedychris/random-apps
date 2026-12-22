@@ -50,7 +50,7 @@ H.kalender = () => {
   const [y, m] = S.kb.split('-').map(Number), petak = petakBulan(y, m - 1), t = S.kt, isi = jadwalDi(S.jadwal, t), gaji = gajianDi(t), dekat = terdekat(geser(kini, 1), 5, 90).filter(([j]) => !isi.includes(j));
   const maju = S.kb < kini.slice(0, 7) ? 1 : -1, ke = n => () => { const d = new Date(y, m - 1 + n, 1, 12); S.kb = iso(d).slice(0, 7); S.kt = S.kb === kini.slice(0, 7) ? kini : iso(d); segar(); geserMasuk('#petak,.kal .per > div', n); };
   return [
-    kepala('Kalender', null, S.kb !== kini.slice(0, 7) && h('button.link', { onclick: () => { S.kt = kini; S.kb = null; segar(); geserMasuk('#petak,.kal .per > div', maju); } }, 'Hari ini'), mini(isi.length ? 'sapa' : 'biasa')),
+    kepala('Kalender', null, S.kb !== kini.slice(0, 7) && h('button.link', { onclick: () => { S.kt = kini; S.kb = null; segar(); geserMasuk('#petak,.kal .per > div', maju); } }, 'Hari ini')),
     h('section.card.kal', {},
       h('div.per', {}, h('button.ib', { id: 'kprev', 'aria-label': 'Bulan sebelumnya', onclick: ke(-1) }, ik('chevron-left')), h('div', {}, h('b', {}, BULAN_PANJANG[m - 1] + ' ' + y)), h('button.ib', { id: 'knext', 'aria-label': 'Bulan berikutnya', onclick: ke(1) }, ik('chevron-right'))),
       h('div.tujuhk', { 'aria-hidden': 'true' }, NAMA_HARI.map(n => h('span', {}, n))),

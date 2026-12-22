@@ -5,7 +5,7 @@ App bareng buat berdua: uang, workout, dan kalender. Jalan sebagai artifact Clau
 | File | Isi |
 |---|---|
 | `index.html` | kerangka dan gaya |
-| `gambar.js`, `ikon.js` | maskot jam yang ekspresinya digerakin pegas, ikon Lucide (ISC) |
+| `gambar.js`, `ikon.js` | pemandangan SVG yang warnanya bisa siang atau senja, ikon Lucide (ISC) |
 | `gerak.js` | semua animasi: pindah halaman, laci, roda angka, angka ngalir (mati kalau HP minta gerakan dikurangin) |
 | `hitung.js` | hitungan periode, anggaran, streak, jadwal berulang (tanpa DOM) |
 | `inti.js` | alat bersama, bentuk data, dialog |

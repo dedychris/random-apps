@@ -81,4 +81,3 @@ const segmen = (pilihan, nilai, ubah, label) => {
 const saklar = (judul, ket, nilai, ubah) => h('label.sw', {}, h('span', {}, judul, h('small', {}, ket)), h('input', { type: 'checkbox', checked: !!nilai, onchange: e => ubah(e.target.checked) }));
 
 const nomor = (kunci, n) => h('span', { 'data-g': 'n-' + kunci, 'data-j': 'n', 'data-v': Math.round(n) }, rp(n));
-const mini = pose => h('div.mini', {}, maskot('utama', pose).el);

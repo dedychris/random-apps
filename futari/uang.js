@@ -249,8 +249,6 @@ const barisPos = p => {
 // ---------- halaman ----------
 const UANG = [['ringkasan', 'Ringkasan'], ['riwayat', 'Riwayat'], ['anggaran', 'Anggaran'], ['rekap', 'Rekap']];
 const subUang = () => { const g = segmen(UANG, S.tab, pindah, 'Bagian uang'); g.id = 'subuang'; return g; };
-// Muka maskot ngikutin sisa uang: makin tipis, makin lemes.
-const miniUang = () => { const u = ringkasUang(), m = mini('biasa'), x = u.masuk ? Math.max(-.2, Math.min(1, u.sisa / u.masuk * 1.6)) : .6; maskot('utama', 'biasa').ke({ s: x < 0 ? -1 : x * 1.6 - .6, b: x > .85 ? .5 : 0, m: x < .15 ? .7 : 1 }); return m; };
 const ringkasUang = () => { const p = kini(), l = trxDi(p), masuk = jumlah(l, 'masuk'), keluar = jumlah(l, 'keluar'); return { p, masuk, keluar, sisa: masuk - keluar }; };
 Object.assign(H, {
   ringkasan() {
@@ -267,8 +265,8 @@ Object.assign(H, {
         ada ? h('span.n.ok-t', {}, rp(ada.nominal)) : h('button.link', { onclick: () => bukaForm({ ...formBaru('masuk'), siapa: o.id }) }, 'Catat'));
     });
     return [
-      kepala('Uang', null, miniUang()), subUang(),
-      h('section.hero.menyatu.vuang', {},
+      kepala('Uang'), subUang(),
+      h('section.hero', {},
         h('p', {}, (masuk ? 'Sisa uang ' : 'Udah kepake ') + (belum ? 'periode ' + namaPeriode(p, m) : 'periode ini')), h('div.big', {}, nomor('uang', masuk ? sisa : keluar)),
         masuk > 0 && batang(keluar / masuk * 100, sisa < 0 ? 'lewat' : 'aman', 'uang'),
         h('p', { style: 'margin-top:12px' }, !masuk ? 'Catat pemasukan dulu biar sisa uangnya kehitung.' : sisa > 0 ? (belum ? 'Dibagi rata selama periode ini: ' : 'Dibagi rata sampai periode baru: ') + rp(Math.floor(sisa / lagi / 1000) * 1000) + ' per hari.' : 'Pengeluaran udah ngabisin pemasukan periode ini.'),
@@ -279,14 +277,14 @@ Object.assign(H, {
       lirik.length ? h('div.card.rows', {}, lirik.slice(0, 5).map(([x]) => barisPos(x)))
         : h('div.card.sub', {}, st.every(([, s]) => s.kosong) ? 'Anggarannya masih kosong. Isi di tab Anggaran kapan aja lu siap.' : 'Semua pos masih aman.'),
       h('div.head', {}, h('h2', {}, 'Catatan terakhir'), h('button.link', { onclick: () => pindah('riwayat') }, 'Riwayat')),
-      S.trx.length ? h('div.card.rows', {}, S.trx.slice(0, 5).map(barisTrx)) : h('div.card.empty', {}, h('b', {}, 'Belum ada catatan'), 'Tekan Catat di bawah buat mulai.')
+      S.trx.length ? h('div.card.rows', {}, S.trx.slice(0, 5).map(barisTrx)) : h('div.card.empty', {}, h('b', {}, 'Belum ada catatan'), 'Tekan tombol tambah di bawah buat mulai.')
     ];
   },
   riwayat() {
     const wadah = h('div', { id: 'daftar' }), f = S.f, gb = () => { const dulu = potret(); wadah.replaceChildren(...daftarRiwayat()); luncurkan(dulu); };
     H.riwayat.segar = gb; gb();
     return [
-      kepala('Uang', null, miniUang()), subUang(), gantiPeriode(),
+      kepala('Uang'), subUang(), gantiPeriode(),
       h('div.stack', {},
         h('input', { id: 'cari', type: 'search', placeholder: 'Cari deskripsi, toko, atau pos', 'aria-label': 'Cari', value: f.cari, oninput: e => { f.cari = e.target.value; gb(); } }),
         segmen([['', 'Semua'], ...S.cfg.orang.map(o => [o.id, siapa(o.id)])], f.siapa, v => { f.siapa = v; gb(); }, 'Siapa'),
@@ -299,7 +297,7 @@ Object.assign(H, {
     const l = trxDi(S.p), masuk = jumlah(l, 'masuk'), aktif = S.pos.filter(x => !x.arsip && !kat(x.kategori)?.arsip);
     const total = aktif.reduce((a, x) => a + (anggaranDi(x, S.p) || 0), 0), sembunyi = S.pos.filter(x => x.arsip && !kat(x.kategori)?.arsip), katS = S.kat.filter(k => k.arsip);
     return [
-      kepala('Uang', null, miniUang()), subUang(), gantiPeriode(),
+      kepala('Uang'), subUang(), gantiPeriode(),
       h('section.hero', {}, h('p', {}, 'Total anggaran'), h('div.big', { style: 'margin-bottom:6px' }, nomor('total', total)),
         h('p', {}, !total ? 'Masih kosong. Tekan pos mana aja buat ngisi.' : !masuk ? 'Pemasukan periode ini belum dicatat.' : total === masuk ? 'Pas sama pemasukan.' : total < masuk ? rp(masuk - total) + ' dari pemasukan belum dibagi.' : 'Lebih ' + rp(total - masuk) + ' dari pemasukan.')),
       katAktif().map(k => {
@@ -317,7 +315,7 @@ Object.assign(H, {
     const kats = per(t => pos(t.pos)?.kategori), maks = kats[0]?.[1] || 1, org = S.cfg.orang.map(o => [o.id, out.reduce((a, t) => a + (t.siapa === o.id ? t.nominal : 0), 0)]);
     const enam = Array.from({ length: 6 }, (_, i) => loncat(S.p, i - 5, m)).map(p => [p, jumlah(trxDi(p), 'keluar')]), top = Math.max(1, ...enam.map(x => x[1]));
     return [
-      kepala('Uang', null, miniUang()), subUang(), gantiPeriode(),
+      kepala('Uang'), subUang(), gantiPeriode(),
       h('section.hero', {}, h('p', {}, 'Total keluar'), h('div.big', { style: 'margin-bottom:0' }, nomor('keluar', keluar)),
         h('div.two', {}, h('div', {}, h('p', {}, 'Masuk'), h('b', {}, rp(masuk))), h('div', {}, h('p', {}, 'Selisih'), h('b', {}, rp(masuk - keluar))))),
       !out.length ? h('div.empty', {}, h('b', {}, 'Belum ada pengeluaran'), 'Rekapnya muncul begitu ada catatan di periode ini.') : [
