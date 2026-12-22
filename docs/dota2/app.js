@@ -76,11 +76,12 @@ function nextEvents(t) {
 const mm = t => `${Math.floor(t)}:${String(Math.round(t % 1 * 60)).padStart(2, '0')}`;
 
 function mk(x, y, cls, ic, label, attr = '') {
+  if (attr === 'off') return `<span class="mk pas ${cls}" style="left:${P(x)}%;top:${100 - P(y)}%">${ic}</span>`;   // cuma hiasan, jangan nelan tap
   return `<button class="mk ${cls}" style="left:${P(x)}%;top:${100 - P(y)}%" aria-label="${esc(label)}" title="${esc(label)}" ${attr}>${ic}</button>`;
 }
 function objMarkers() {
   const O = M.obj, live = S.mode === 'obj', st = clockState(S.t); let h = '';
-  const col = (x, y) => x + y < 0 ? '#9cc062' : '#dd7458', a = (k, i) => live ? `data-obj="${k}" data-i="${i}"` : 'tabindex="-1" disabled';
+  const col = (x, y) => x + y < 0 ? '#9cc062' : '#dd7458', a = (k, i) => live ? `data-obj="${k}" data-i="${i}"` : 'off';
   const add = (k, cls, ic, name, off) => O[k].forEach((o, i) => { const c = typeof cls === 'function' ? cls(o) : cls; h += mk(o[0], o[1], `${c} ${off && off(o) ? 'off' : ''} ${S.obj && S.obj.k === k && S.obj.i === i ? 'sel' : ''}`, typeof ic === 'function' ? ic(o) : ic, typeof name === 'function' ? name(o) : name, a(k, i)); });
   if (live) add('camp', 's', o => dot(CAMP[o[2]][1], CAMP[o[2]][0]), o => CAMP[o[2]][2]);
   if (live) add('watcher', 's', ICON.watcher, 'Watcher');
@@ -118,7 +119,7 @@ function fog(ws) {
 function apply(ease) {
   const w = box.clientWidth; T.k = Math.min(6, Math.max(1, T.k));
   T.x = Math.min(0, Math.max(w - w * T.k, T.x)); T.y = Math.min(0, Math.max(w - w * T.k, T.y));
-  world.classList.toggle('ease', !!ease); world.style.transform = `translate(${T.x}px,${T.y}px) scale(${T.k})`; world.style.setProperty('--k', T.k);
+  world.classList.toggle('ease', !!ease); world.style.transform = `translate(${T.x}px,${T.y}px) scale(${T.k})`; world.style.setProperty('--k', T.k); box.style.touchAction = T.k > 1 ? 'none' : 'pan-y';
 }
 function zoomAt(f, cx, cy, ease) { const k = Math.min(6, Math.max(1, T.k * f)), r = k / T.k; T.x = cx - (cx - T.x) * r; T.y = cy - (cy - T.y) * r; T.k = k; apply(ease); }
 function toWorld(e) { const r = box.getBoundingClientRect(), w = r.width; return [((e.clientX - r.left - T.x) / T.k / w) * 2 * M.crop - M.crop, M.crop - ((e.clientY - r.top - T.y) / T.k / w) * 2 * M.crop]; }

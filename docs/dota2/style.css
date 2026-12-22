@@ -144,3 +144,4 @@ body, button, input { font-variant-numeric: lining-nums; }
 .st { border-collapse: collapse; width: 100%; max-width: 480px; }
 .st th, .st td { text-align: left; padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line); font-weight: 400; }
 .st th, .st td:nth-child(2) { color: var(--mut); }
+.mk.pas { pointer-events: none; } .mk.mine { touch-action: none; }
