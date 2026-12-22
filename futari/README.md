@@ -1,0 +1,16 @@
+# Futari
+
+App bareng buat berdua: uang, workout, dan kalender. Jalan sebagai artifact Claude, tanpa server sendiri. "Futari" artinya "berdua" dalam bahasa Jepang.
+
+| File | Isi |
+|---|---|
+| `index.html` | kerangka dan gaya |
+| `gambar.js`, `ikon.js` | maskot SVG, ikon Lucide (ISC) |
+| `hitung.js` | hitungan periode, anggaran, streak, jadwal berulang (tanpa DOM) |
+| `inti.js` | alat bersama, bentuk data, dialog |
+| `uang.js`, `olahraga.js`, `kalender.js` | tiap bagian |
+| `app.js` | halaman depan, menu, sambungan database |
+
+- Nama orang, anggaran, latihan, jadwal, dan semua catatan ada di database artifact, **bukan** di repo ini. Jangan commit datanya.
+- Kemampuan artifact: `db` (baca/tulis khusus Editor), `sample` dengan `images` (baca foto bill), `downloads` (CSV), `user`, `ui`.
+- Foto bill dikirim sekali ke Claude buat dibaca dan nggak disimpan.

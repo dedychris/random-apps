@@ -1,4 +1,4 @@
-// Hitungan murni: tanggal, periode, anggaran. Nggak nyentuh DOM atau database.
+// Hitungan murni: tanggal, periode, anggaran, workout, kalender. Nggak nyentuh DOM atau database.
 const BULAN = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
 const p2 = n => String(n).padStart(2, '0');
@@ -65,4 +65,54 @@ const rp = n => (Math.round(n) < 0 ? '-' : '') + 'Rp ' + angka(n);
 const rpSingkat = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',').replace(',0', '') + ' jt' : n >= 1e3 ? Math.round(n / 1e3) + ' rb' : String(Math.round(n));
 const bacaAngka = s => { const d = String(s ?? '').replace(/\D/g, ''); return d ? Math.min(Number(d), 1e12) : 0; };
 
-if (typeof module !== 'undefined') module.exports = { iso, geser, selisih, awalPeriode, loncat, akhirPeriode, namaPeriode, periodeTrx, anggaranDi, ubahAnggaran, hitungPakai, statusPos, jadwalGaji, rp, rpSingkat, bacaAngka, tglValid };
+// ---------- workout ----------
+// libur = [{mulai, hari:[0-6]}], pola yang berlaku sejak tanggal `mulai`. Ganti pola nggak ngubah hari yang udah lewat.
+const pakemLibur = (rutin, t) => { let v = []; for (const l of [...(rutin?.libur || [])].sort((a, b) => a.mulai < b.mulai ? -1 : 1)) if (l.mulai <= t) v = l.hari; return v; };
+const hariWorkout = (rutin, log, t, sekarang) => {
+  const beres = log?.selesai || {}, latihan = rutin?.latihan || [];
+  // Hari ini dihitung dari daftar terbaru, hari lain dari jumlah yang kesimpan waktu itu.
+  const total = t === sekarang ? latihan.length : log?.total || latihan.length;
+  const selesai = t === sekarang ? latihan.filter(l => beres[l.id]).length : Object.keys(beres).length;
+  const kelar = total > 0 && selesai >= total;
+  return { selesai, total, kelar, persen: total ? Math.min(100, selesai / total * 100) : 0, libur: !kelar && (!!log?.libur || pakemLibur(rutin, t).includes(tgl(t).getDay())) };
+};
+// Hari berturut-turut kelar. Libur dilewatin, hari ini yang belum kelar belum mutusin.
+const streak = (rutin, ambil, sekarang) => {
+  let n = 0;
+  for (let i = 0, t = sekarang, kosong = 0; i < 3000 && kosong < 40; i++, t = geser(t, -1)) {
+    const s = hariWorkout(rutin, ambil(t), t, sekarang);
+    if (s.kelar) { n++; kosong = 0; } else if (s.libur) kosong++; else if (i) break;
+  }
+  return n;
+};
+const durasi = d => d >= 60 ? (d % 60 ? Math.floor(d / 60) + ' menit ' + d % 60 + ' detik' : d / 60 + ' menit') : d + ' detik';
+const menitDetik = d => Math.floor(d / 60) + ':' + p2(d % 60);
+
+// ---------- kalender ----------
+const jatuh = (j, t) => {
+  if (t < j.tanggal) return false;
+  if (!j.ulang) return t <= (j.akhir || j.tanggal);
+  if (j.ulang === 'minggu') return selisih(j.tanggal, t) % 7 === 0;
+  const a = tgl(j.tanggal), b = tgl(t);
+  if (j.ulang === 'tahun' && a.getMonth() !== b.getMonth()) return false;
+  return jepit(b.getFullYear(), b.getMonth(), a.getDate()) === t;
+};
+const jadwalDi = (l, t) => l.filter(j => jatuh(j, t)).sort((a, b) => (a.jam || '') < (b.jam || '') ? -1 : (a.jam || '') > (b.jam || '') ? 1 : (a.dibuat || 0) - (b.dibuat || 0));
+const petakBulan = (y, m) => { const a = iso(new Date(y, m, 1, 12)), mundur = (tgl(a).getDay() + 6) % 7, n = Math.ceil((mundur + new Date(y, m + 1, 0).getDate()) / 7) * 7; return Array.from({ length: n }, (_, i) => geser(a, i - mundur)); };
+// Tautan Google Calendar yang udah keisi, dipakai buat dapet pengingat di HP.
+const tautanGoogle = j => {
+  const rapat = (t, jam) => t.replace(/-/g, '') + (jam ? 'T' + jam.replace(':', '') + '00' : '');
+  let dari, sampai;
+  if (j.jam) {
+    const d = new Date(j.tanggal + 'T' + j.jam), e = j.jamAkhir ? new Date((j.akhir || j.tanggal) + 'T' + j.jamAkhir) : new Date(+d + 36e5);
+    if (e <= d) e.setDate(e.getDate() + 1);
+    dari = rapat(j.tanggal, j.jam); sampai = rapat(iso(e), p2(e.getHours()) + ':' + p2(e.getMinutes()));
+  } else { dari = rapat(j.tanggal); sampai = rapat(geser(j.akhir || j.tanggal, 1)); }
+  const u = new URLSearchParams({ action: 'TEMPLATE', text: j.judul, dates: dari + '/' + sampai });
+  if (j.tempat) u.set('location', j.tempat);
+  if (j.catatan) u.set('details', j.catatan);
+  if (j.ulang) u.set('recur', 'RRULE:FREQ=' + { minggu: 'WEEKLY', bulan: 'MONTHLY', tahun: 'YEARLY' }[j.ulang]);
+  return 'https://calendar.google.com/calendar/render?' + u;
+};
+
+if (typeof module !== 'undefined') module.exports = { iso, geser, selisih, awalPeriode, loncat, akhirPeriode, namaPeriode, periodeTrx, anggaranDi, ubahAnggaran, hitungPakai, statusPos, jadwalGaji, rp, rpSingkat, bacaAngka, tglValid, pakemLibur, hariWorkout, streak, jatuh, jadwalDi, petakBulan, tautanGoogle, durasi, menitDetik };

@@ -1,82 +1,4 @@
-// Dompet Berdua. Semua data (nama orang, kategori, pos, catatan) ada di database artifact,
-// jadi file ini nggak memuat data pribadi apa pun.
-//   config/umum     {orang:[{id,nama,gajian}], mulai, awal}   awal = tanggal app mulai dipakai beneran
-//   kategori/{id}   {nama, ikon, urut, arsip}
-//   pos/{id}        {nama, kategori, urut, arsip, numpuk, wajib, sering, anggaran:[{mulai,nominal}]}
-//   transaksi/{id}  {jenis:'keluar'|'masuk', siapa, tanggal, nominal, pos|sumber, deskripsi, toko, maju, bill, dibuat}
-{
-const $ = s => document.querySelector(s);
-const ik = n => { const s = document.createElement('span'); s.style.display = 'contents'; s.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (IKON[n] || IKON.package) + '</svg>'; return s; };
-// Pembuat elemen: isi selalu masuk sebagai teks, bukan HTML.
-const h = (tag, prop, ...isi) => {
-  const [t, ...kls] = tag.split('.'), e = document.createElement(t || 'div');
-  if (kls.length) e.className = kls.join(' ');
-  if (t === 'button') e.type = 'button';
-  for (const [k, v] of Object.entries(prop || {})) {
-    if (v == null || v === false) continue;
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (k === 'style') e.style.cssText = v;
-    else if (k in e && k !== 'list') e[k] = v;
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  e.append(...isi.flat(9).filter(x => x != null && x !== false));
-  return e;
-};
-const ingat = (k, v) => { try { if (v === undefined) return localStorage.getItem('dompet.' + k); localStorage.setItem('dompet.' + k, v); } catch { return null; } };
-
-const SUMBER = ['Gaji', 'Bonus', 'Lainnya'];
-const IKON_KAT = ['credit-card', 'house', 'utensils', 'car', 'smartphone', 'users', 'heart', 'shield-plus', 'piggy-bank', 'package'];
-const LABEL = { kosong: 'Belum diisi', aman: 'Aman', tipis: 'Hampir habis', habis: 'Pas habis', lewat: 'Lewat' };
-const WARNA = { tipis: 'warn', lewat: 'over' };
-
-const S = { tab: 'beranda', p: null, siap: false, muat: {}, macet: '', cfg: { orang: [], mulai: 1 }, kat: [], pos: [], trx: [], pakai: new Map(), f: { siapa: '', jenis: '', kat: '', cari: '' } };
-let db, sample, downloads, bisaFoto = null;
-
-const orang = id => S.cfg.orang.find(o => o.id === id);
-const siapa = id => { const n = S.cfg.orang.findIndex(o => o.id === id); return h('span.who', { style: '--c:var(--p' + Math.max(0, n) % 2 + ')' }, orang(id)?.nama || '?'); };
-const pos = id => S.pos.find(p => p.id === id);
-const kat = id => S.kat.find(k => k.id === id);
-const katAktif = () => S.kat.filter(k => !k.arsip);
-const posDari = (k, semua) => S.pos.filter(p => p.kategori === k && (semua || !p.arsip));
-const periodeAwal = () => tglValid(S.cfg.awal) ? awalPeriode(S.cfg.awal, S.cfg.mulai) : '';
-const kini = () => { const p = awalPeriode(hariIni(), S.cfg.mulai), a = periodeAwal(); return a > p ? a : p; };
-const stat = p => statusPos(p, S.p, S.pakai, S.cfg.mulai);
-const trxDi = p => S.trx.filter(t => periodeTrx(t, S.cfg.mulai) === p);
-const jumlah = (l, j) => l.reduce((a, t) => a + (t.jenis === j ? t.nominal : 0), 0);
-const judulTrx = t => t.deskripsi || t.toko || (t.jenis === 'masuk' ? t.sumber : pos(t.pos)?.nama) || 'Tanpa deskripsi';
-
-// ---------- pesan kecil & dialog ----------
-let tt;
-const toast = (teks, aksi, fn) => {
-  $('.toast')?.remove(); clearTimeout(tt);
-  const buka = [...document.querySelectorAll('dialog[open]')].pop();
-  const e = h('div.toast', { role: 'status' }, h('span', {}, teks), aksi && h('button', { onclick: () => { e.remove(); fn(); } }, aksi));
-  (buka || document.body).append(e); tt = setTimeout(() => e.remove(), aksi ? 7000 : 3500);
-};
-const PESAN = { quota_exceeded: 'Database penuh.', revoked: 'Akses ke data dicabut. Buka ulang app-nya.', invalid_argument: 'Akun ini belum boleh nulis. Minta diundang sebagai Editor.' };
-const gagal = e => toast(PESAN[e?.code] || 'Belum kesimpan. Cek internet, terus coba lagi.');
-const dialog = (judul, kelas) => {
-  const isi = h('div.db'), kaki = h('div.df');
-  const d = h('dialog' + (kelas ? '.' + kelas : ''), { 'aria-label': judul },
-    h('div.dh', {}, h('h2', {}, judul), h('button.ib', { 'aria-label': 'Tutup', onclick: () => d.close() }, ik('x'))), isi, kaki);
-  d.addEventListener('close', () => d.remove());
-  d.addEventListener('click', e => { if (e.target === d) d.close(); });
-  document.body.append(d); d.showModal();
-  return { d, isi, kaki };
-};
-const kolom = (label, el) => h('label.f', {}, h('span', {}, label), el);
-const uang = (nilai, ubah, prop = {}, xl) => {
-  const i = h('input', { inputMode: 'numeric', autocomplete: 'off', placeholder: '0', value: nilai ? angka(nilai) : '', ...prop });
-  i.addEventListener('input', () => { const n = bacaAngka(i.value); i.value = i.value.trim() === '' ? '' : angka(n); ubah(i.value === '' ? null : n); });
-  return h('div.money' + (xl ? '.xl' : ''), {}, i);
-};
-const segmen = (pilihan, nilai, ubah, label) => {
-  const g = h('div.seg', { role: 'group', 'aria-label': label }, pilihan.map(([v, t]) =>
-    h('button', { 'aria-pressed': String(v === nilai), onclick: e => { for (const b of g.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); ubah(v); } }, t)));
-  return g;
-};
-const saklar = (judul, ket, nilai, ubah) => h('label.sw', {}, h('span', {}, judul, h('small', {}, ket)), h('input', { type: 'checkbox', checked: !!nilai, onchange: e => ubah(e.target.checked) }));
-
+// Bagian uang: catat, foto bill, anggaran, riwayat, rekap.
 // ---------- catat / ubah transaksi ----------
 let F = null;
 const bagianBaru = () => ({ id: db.collection('transaksi').doc().id, pos: '', nominal: 0, deskripsi: '' });
@@ -299,14 +221,14 @@ const pengaturan = () => {
 const unduh = async () => {
   const sel = v => { let s = String(v ?? ''); if (/^[=+\-@\t\r]/.test(s) && typeof v !== 'number') s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
   const baris = [['Tanggal', 'Periode', 'Jenis', 'Siapa', 'Kategori', 'Pos', 'Toko', 'Deskripsi', 'Nominal'], ...[...S.trx].reverse().map(t => [t.tanggal, namaPeriode(periodeTrx(t, S.cfg.mulai), S.cfg.mulai), t.jenis === 'masuk' ? 'Pemasukan' : 'Pengeluaran', orang(t.siapa)?.nama, kat(pos(t.pos)?.kategori)?.nama, t.jenis === 'masuk' ? t.sumber : pos(t.pos)?.nama, t.toko, t.deskripsi, t.nominal])];
-  try { await downloads.save({ filename: 'dompet-berdua-' + hariIni() + '.csv', data: '\ufeff' + baris.map(r => r.map(sel).join(',')).join('\r\n') }); } catch { toast('Download-nya nggak jadi.'); }
+  try { await downloads.save({ filename: 'futari-uang-' + hariIni() + '.csv', data: '\ufeff' + baris.map(r => r.map(sel).join(',')).join('\r\n') }); } catch { toast('Download-nya nggak jadi.'); }
 };
 
 // ---------- potongan tampilan ----------
 const batang = (persen, status) => h('div.bar' + (WARNA[status] ? '.' + WARNA[status] : ''), {}, h('i', { style: 'width:' + Math.max(0, Math.min(100, persen)) + '%' }));
 const labelStatus = s => h('span.st' + ({ tipis: '.warn-t', lewat: '.over-t', habis: '.ok-t' }[s] || '.sub'), {}, LABEL[s]);
 const barisTrx = t => h('button.row', { onclick: () => ubahTrx(t) },
-  h('span.ico', {}, ik(t.jenis === 'masuk' ? 'arrow-down-left' : kat(pos(t.pos)?.kategori)?.ikon)),
+  h('span.ico.' + (t.jenis === 'masuk' ? 'sage' : ['sand', 'peach', 'lilac', 'blue', 'sage'][(kat(pos(t.pos)?.kategori)?.urut || 0) % 5]), {}, ik(t.jenis === 'masuk' ? 'arrow-down-left' : kat(pos(t.pos)?.kategori)?.ikon)),
   h('span.g', {}, h('span.t', { style: 'display:block' }, judulTrx(t)), h('span.sub', {}, siapa(t.siapa), ' · ' + (t.jenis === 'masuk' ? t.sumber : pos(t.pos)?.nama || 'Pos dihapus') + (t.toko && t.deskripsi ? ' · ' + t.toko : ''))),
   h('span.n' + (t.jenis === 'masuk' ? '.ok-t' : ''), {}, (t.jenis === 'masuk' ? '+' : '') + rp(t.nominal)));
 const gantiPeriode = () => {
@@ -325,8 +247,11 @@ const barisPos = p => {
 };
 
 // ---------- halaman ----------
-const H = {
-  beranda() {
+const UANG = [['ringkasan', 'Ringkasan'], ['riwayat', 'Riwayat'], ['anggaran', 'Anggaran'], ['rekap', 'Rekap']];
+const subUang = () => { const g = segmen(UANG, S.tab, pindah, 'Bagian uang'); g.id = 'subuang'; return g; };
+const ringkasUang = () => { const p = kini(), l = trxDi(p), masuk = jumlah(l, 'masuk'), keluar = jumlah(l, 'keluar'); return { p, masuk, keluar, sisa: masuk - keluar }; };
+Object.assign(H, {
+  ringkasan() {
     const m = S.cfg.mulai, p = kini(); S.p = p;
     const l = trxDi(p), masuk = jumlah(l, 'masuk'), keluar = jumlah(l, 'keluar'), sisa = masuk - keluar;
     const baru = loncat(p, 1, m), belum = hariIni() < p, lagi = selisih(belum ? p : hariIni(), baru);
@@ -340,7 +265,7 @@ const H = {
         ada ? h('span.n.ok-t', {}, rp(ada.nominal)) : h('button.link', { onclick: () => bukaForm({ ...formBaru('masuk'), siapa: o.id }) }, 'Catat'));
     });
     return [
-      kepala('Dompet Berdua', tulisTglPanjang(hariIni()), h('claude-share', {}), h('button.ib', { 'aria-label': 'Pengaturan', onclick: pengaturan }, ik('settings'))),
+      kepala('Uang'), subUang(),
       h('section.hero', {},
         h('p', {}, (masuk ? 'Sisa uang ' : 'Udah kepake ') + (belum ? 'periode ' + namaPeriode(p, m) : 'periode ini')), h('div.big', {}, rp(masuk ? sisa : keluar)),
         masuk > 0 && batang(keluar / masuk * 100, sisa < 0 ? 'lewat' : 'aman'),
@@ -359,7 +284,7 @@ const H = {
     const wadah = h('div', { id: 'daftar' }), f = S.f, gb = () => wadah.replaceChildren(...daftarRiwayat());
     H.riwayat.segar = gb; gb();
     return [
-      kepala('Riwayat'), gantiPeriode(),
+      kepala('Uang'), subUang(), gantiPeriode(),
       h('div.stack', {},
         h('input', { id: 'cari', type: 'search', placeholder: 'Cari deskripsi, toko, atau pos', 'aria-label': 'Cari', value: f.cari, oninput: e => { f.cari = e.target.value; gb(); } }),
         segmen([['', 'Semua'], ...S.cfg.orang.map(o => [o.id, siapa(o.id)])], f.siapa, v => { f.siapa = v; gb(); }, 'Siapa'),
@@ -372,7 +297,7 @@ const H = {
     const l = trxDi(S.p), masuk = jumlah(l, 'masuk'), aktif = S.pos.filter(x => !x.arsip && !kat(x.kategori)?.arsip);
     const total = aktif.reduce((a, x) => a + (anggaranDi(x, S.p) || 0), 0), sembunyi = S.pos.filter(x => x.arsip && !kat(x.kategori)?.arsip), katS = S.kat.filter(k => k.arsip);
     return [
-      kepala('Anggaran'), gantiPeriode(),
+      kepala('Uang'), subUang(), gantiPeriode(),
       h('section.hero', {}, h('p', {}, 'Total anggaran'), h('div.big', { style: 'margin-bottom:6px' }, rp(total)),
         h('p', {}, !total ? 'Masih kosong. Tekan pos mana aja buat ngisi.' : !masuk ? 'Pemasukan periode ini belum dicatat.' : total === masuk ? 'Pas sama pemasukan.' : total < masuk ? rp(masuk - total) + ' dari pemasukan belum dibagi.' : 'Lebih ' + rp(total - masuk) + ' dari pemasukan.')),
       katAktif().map(k => {
@@ -390,7 +315,7 @@ const H = {
     const kats = per(t => pos(t.pos)?.kategori), maks = kats[0]?.[1] || 1, org = S.cfg.orang.map(o => [o.id, out.reduce((a, t) => a + (t.siapa === o.id ? t.nominal : 0), 0)]);
     const enam = Array.from({ length: 6 }, (_, i) => loncat(S.p, i - 5, m)).map(p => [p, jumlah(trxDi(p), 'keluar')]), top = Math.max(1, ...enam.map(x => x[1]));
     return [
-      kepala('Rekap'), gantiPeriode(),
+      kepala('Uang'), subUang(), gantiPeriode(),
       h('section.hero', {}, h('p', {}, 'Total keluar'), h('div.big', { style: 'margin-bottom:0' }, rp(keluar)),
         h('div.two', {}, h('div', {}, h('p', {}, 'Masuk'), h('b', {}, rp(masuk))), h('div', {}, h('p', {}, 'Selisih'), h('b', {}, rp(masuk - keluar))))),
       !out.length ? h('div.empty', {}, h('b', {}, 'Belum ada pengeluaran'), 'Rekapnya muncul begitu ada catatan di periode ini.') : [
@@ -405,7 +330,7 @@ const H = {
         h('span', {}, n ? rpSingkat(n) : '-'), h('i', { style: 'height:' + n / top * 128 + 'px' }), h('span', {}, namaPeriode(p, m).slice(0, 3))))))
     ];
   }
-};
+});
 const daftarRiwayat = () => {
   const f = S.f, q = f.cari.toLowerCase().trim();
   const l = trxDi(S.p).filter(t => (!f.siapa || t.siapa === f.siapa) && (!f.jenis || t.jenis === f.jenis) && (!f.kat || pos(t.pos)?.kategori === f.kat) && (!q || [t.deskripsi, t.toko, t.sumber, pos(t.pos)?.nama].join(' ').toLowerCase().includes(q)));
@@ -415,51 +340,3 @@ const daftarRiwayat = () => {
     ...[...hari].flatMap(([t, x]) => [h('div.day', {}, h('span', {}, tulisTglPanjang(t)), jumlah(x, 'keluar') ? h('span', {}, rp(jumlah(x, 'keluar'))) : null), h('div.card.rows', {}, x.map(barisTrx))])];
 };
 
-const TAB = [['beranda', 'house', 'Beranda'], ['riwayat', 'list', 'Riwayat'], ['catat', 'plus', 'Catat'], ['anggaran', 'wallet', 'Anggaran'], ['rekap', 'chart-column', 'Rekap']];
-const segar = () => {
-  if (!S.siap) return;
-  S.p ||= kini();
-  $('#app').replaceChildren(...H[S.tab]().flat(9).filter(Boolean));
-  if (S.macet) $('#app').prepend(h('div.note.w', { style: 'margin-bottom:14px' }, S.macet));
-  $('#nav').hidden = false;
-  $('#nav').replaceChildren(h('div', {}, TAB.map(([t, i, n]) => t === 'catat' ? h('button.add', { onclick: () => bukaForm(formBaru()) }, h('span', {}, ik(i)), n) : h('button', { 'aria-current': t === S.tab ? 'page' : null, onclick: () => pindah(t) }, ik(i), n))));
-};
-const pindah = t => { S.tab = t; segar(); scrollTo(0, 0); };
-// Data baru masuk (dari HP ini atau HP satunya). Di Riwayat cuma daftarnya yang diganti, biar kotak cari nggak kehilangan fokus.
-let antre;
-const dataMasuk = () => { cancelAnimationFrame(antre); antre = requestAnimationFrame(() => { if (!S.siap) return; if (S.tab === 'riwayat' && $('#daftar')) H.riwayat.segar(); else segar(); }); };
-
-const layar = (judul, teks, putar) => $('#app').replaceChildren(h('div.empty', { style: 'padding-top:30vh' }, putar && h('span.spin', { style: 'display:inline-block;margin-bottom:12px' }), h('b', {}, judul), teks));
-
-const mulai = async bekal => {
-  layar('Lagi buka dompet', 'Sebentar ya.', true);
-  const pakai = n => window.claude?.use ? window.claude.use(n).catch(() => null) : null;
-  db = await pakai('db');
-  if (!db) return layar('Datanya nggak kebuka', 'Buka app ini lewat Claude dan pastiin udah login.');
-  const user = await pakai('user');
-  if (user && await user.canEdit() === false) return layar('Belum punya akses', 'Minta yang punya app ini ngundang lu sebagai Editor.');
-  pakai('downloads')?.then(d => { downloads = d; });
-  pakai('sample')?.then(async s => { sample = s; bisaFoto = s ? (await s.limits().catch(() => null))?.images || null : null; });
-
-  const jam = setTimeout(() => { S.macet = 'Belum nyambung ke database. Data di layar mungkin belum yang terbaru.'; if (S.siap) segar(); else layar('Masih nyoba nyambung', 'Cek internet lu. App ini kebuka sendiri begitu nyambung.', true); }, 10000);
-  const simak = (nama, ref, terima) => ref.onSnapshot(s => {
-    terima(s);
-    if (!s.metadata?.fromCache) S.muat[nama] = 2; else S.muat[nama] ||= 1;
-    const v = ['cfg', 'kat', 'pos', 'trx'].map(k => S.muat[k] || 0);
-    if (v.every(x => x === 2)) { clearTimeout(jam); if (S.macet) { S.macet = ''; if (S.siap) segar(); } }
-    if (!S.siap && v.every(Boolean)) { S.siap = true; if (bekal?.tab in H) S.tab = bekal.tab; segar(); if (bekal?.F) bukaForm(bekal.F); } else dataMasuk();
-  }, e => { clearTimeout(jam); S.macet = PESAN[e?.code] || 'Sambungan ke database putus. Buka ulang app-nya.'; if (S.siap) segar(); else layar('Datanya nggak kebuka', S.macet); });
-  const isi = s => s.docs.map(d => ({ ...d.data(), id: d.id }));
-  const urut = (a, b) => (a.urut || 0) - (b.urut || 0) || (a.nama < b.nama ? -1 : 1);
-  const hitung = () => { S.pakai = hitungPakai(S.trx, S.cfg.mulai); };
-  simak('cfg', db.doc('config/umum'), s => { S.cfg = { orang: [{ id: 'a', nama: 'Orang 1', gajian: 1 }, { id: 'b', nama: 'Orang 2', gajian: 1 }], mulai: 1, ...(s.data() || {}) }; hitung(); });
-  simak('kat', db.collection('kategori'), s => { S.kat = isi(s).sort(urut); });
-  simak('pos', db.collection('pos'), s => { S.pos = isi(s).sort(urut); });
-  simak('trx', db.collection('transaksi'), s => { S.trx = isi(s).filter(t => tglValid(t.tanggal) && t.nominal > 0).sort((a, b) => a.tanggal < b.tanggal ? 1 : a.tanggal > b.tanggal ? -1 : (b.dibuat || 0) - (a.dibuat || 0)); hitung(); });
-  // Lewat tengah malam: hitungan harinya ikut ganti pas app dibuka lagi.
-  let hr = hariIni(); document.addEventListener('visibilitychange', () => { if (!document.hidden && hr !== hariIni()) { hr = hariIni(); dataMasuk(); } });
-};
-const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ tab: S.tab, F: F && JSON.parse(JSON.stringify(F)) }));
-if (hot?.ready) hot.ready(mulai); else mulai(hot?.data);
-}
