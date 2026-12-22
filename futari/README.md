@@ -9,6 +9,7 @@ App bareng buat berdua: uang, workout, dan kalender. Jalan sebagai artifact Clau
 | `gerak.js` | semua animasi: pindah halaman, laci, roda angka, angka ngalir (mati kalau HP minta gerakan dikurangin) |
 | `hitung.js` | hitungan periode, anggaran, streak, jadwal berulang (tanpa DOM) |
 | `inti.js` | alat bersama, bentuk data, dialog |
+| `tema.js` | mode terang/gelap, warna latar, warna utama per akun |
 | `uang.js`, `olahraga.js`, `kalender.js` | tiap bagian |
 | `app.js` | halaman depan, menu, sambungan database |
 

@@ -74,6 +74,7 @@ const mulai = async bekal => {
   if (!db) return layar('Datanya nggak kebuka', 'Buka app ini lewat Claude dan pastiin udah login.');
   const user = await pakai('user');
   if (user && await user.canEdit() === false) return layar('Belum punya akses', 'Minta yang punya app ini ngundang lu sebagai Editor.');
+  await Promise.race([muatTema(user), new Promise(r => setTimeout(r, 1500))]);
   pakai('downloads')?.then(d => { downloads = d; });
   pakai('sample')?.then(async s => { sample = s; bisaFoto = s ? (await s.limits().catch(() => null))?.images || null : null; });
 

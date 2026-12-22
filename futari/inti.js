@@ -6,6 +6,7 @@
 //   transaksi/{id}       {jenis:'keluar'|'masuk', siapa, tanggal, nominal, pos|sumber, deskripsi, toko, maju, bill, dibuat}
 //   rutin/{siapa}        {latihan:[{id,nama,jenis:'kali'|'waktu',target,gerakan?}], libur:[{mulai,hari:[0-6]}]}
 //   olahraga/{siapa_tgl} {siapa, tanggal, selesai:{idLatihan:{nama,jenis,target}}, total, libur}
+//   tema/{idAkun}       {mode, latar, warna}   pilihan tampilan tiap akun
 //   jadwal/{id}          {judul, siapa, tanggal, akhir, jam, jamAkhir, ulang, tempat, catatan, dibuat}
 const $ = s => document.querySelector(s);
 const ik = n => { const s = document.createElement('span'); s.style.display = 'contents'; s.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true">' + (IKON[n] || IKON.package) + '</svg>'; return s; };

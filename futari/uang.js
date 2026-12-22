@@ -208,7 +208,7 @@ const pengaturan = () => {
   const { d, isi, kaki } = dialog('Pengaturan');
   const c = { ...S.cfg, orang: S.cfg.orang.map(o => ({ ...o })) };
   const hari = (nilai, ubah, id) => h('select', { id, onchange: e => ubah(Number(e.target.value)) }, Array.from({ length: 31 }, (_, i) => h('option', { value: i + 1, selected: i + 1 === nilai }, i === 30 ? 'Hari terakhir bulan' : 'Tanggal ' + (i + 1))));
-  isi.append(
+  isi.append(aturTampilan(), h('h2', { style: 'margin-top:10px' }, 'Keuangan'),
     ...c.orang.map((o, i) => h('div.g2', {}, kolom('Nama', h('input', { id: 'onama' + i, value: o.nama, maxLength: 20, oninput: e => { o.nama = e.target.value; } })), kolom('Gajian', hari(o.gajian, v => { o.gajian = v; }, 'ogaji' + i)))),
     h('div.f', {}, kolom('Periode anggaran mulai', hari(c.mulai, v => { c.mulai = v; }, 'mulai')), h('p.sub', {}, 'Tanggal gajian cuma buat pengingat. Tanggal uangnya masuk tetap bebas lu isi.')),
     downloads && h('button.btn.w', { onclick: unduh }, ik('download'), 'Download semua catatan (CSV)'));
